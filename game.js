@@ -58,7 +58,7 @@ const put=(m,x0,z0,x1,z1,v)=>{for(let i=Math.floor(x0/30);i<=Math.floor(x1/30);i
 for(const r of[...M.roads,...tracks])for(let i=1;i<r.p.length;i++){const[a,b]=[r.p[i-1],r.p[i]],s={a,b,r};segs.push(s);put(cells,Math.min(a[0],b[0])-14,Math.min(a[1],b[1])-14,Math.max(a[0],b[0])+14,Math.max(a[1],b[1])+14,s)}
 const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),px=a[0]+dx*t,pz=a[1]+dz*t;return{d:Math.hypot(x-px,z-pz),px,pz,h:Math.atan2(dx,dz)}};
 function near(x,z,all){let best=null;for(const s of all?segs:cells.get(key(x,z))||[]){const q=segD(x,z,s.a,s.b);q.e=q.d-s.r.w/2;q.r=s.r;if(!best||q.e<best.e)best=q}return best}
-const circles=[[-58.7,-250,13,4],[491,20.4,17.5,8.5],[9.1,244.6,11.5,4.1]];
+const circles=[[-58.7,-250,13,4],[491,20.4,17.5,8.5]];
 function ribbon(list,y,color,extra,ro,discs=circles,kind='tar'){const P=[],I=[];
  for(const r of list){const w=r.w/2+extra,p=fine(r.p,5),n=p.length;let b=P.length/3;
   for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],c=p[Math.min(n-1,i+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,nx=-(c[1]-a[1])/l*w,nz=(c[0]-a[0])/l*w;P.push(p[i][0]+nx,y,p[i][1]+nz,p[i][0]-nx,y,p[i][1]-nz);if(i){const q=b+i*2;I.push(q-2,q,q-1,q-1,q,q+1)}}
@@ -311,7 +311,7 @@ flat(M.places.lot,.15,0x74716f);flat(M.places.lot2,.15,0x7a7775);flat(M.places.y
   // picnic tables in front
   for(const s of[-1,1]){const X=s*1.75,Z=D/2+3.3,wood=std(0x9a6d42);A(box(1.8,.07,.8,X,.78,Z),wood);for(const e of[-1,1]){A(box(1.8,.06,.28,X,.47,Z+e*.72),wood);A(box(.08,.76,1.5,X+e*.65,.4,Z),wood)}}
   const cs=Math.cos(th),sn=Math.sin(th),q=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs],w=addB(4,[q(-Wd/2-.1,-D/2),q(Wd/2+.1,-D/2),q(Wd/2+.1,D/2+.3),q(-Wd/2-.1,D/2+.3)],{});w.h=3.2;for(const s of[-1,1]){const t=addB(4,[q(s*1.75-.95,D/2+2.45),q(s*1.75+.95,D/2+2.45),q(s*1.75+.95,D/2+4.15),q(s*1.75-.95,D/2+4.15)],{wall:1});t.h=.9;blds.pop()}};
- truck(SP.trucks[0],0xf3f2ed,0xe0a526,'צ׳יקן','CHICKEN','#e8a51c','#3a1c05','#e08a1a');truck(SP.trucks[1],0xc4261d,0xf3efe4,'פיצה','PIZZA','#fff6e2','#b81c14','#c4261d')}
+ truck(SP.trucks[1],0xf3f2ed,0xe0a526,'צ׳יקן','CHICKEN','#e8a51c','#3a1c05','#e08a1a');truck(SP.trucks[0],0xc4261d,0xf3efe4,'פיצה','PIZZA','#fff6e2','#b81c14','#c4261d')}
 
 // ---------- people ----------
 const folk=[];along(48,1.1,(x,z,h,r)=>{if(r.w<10&&folk.length<(hi?90:60)&&near(x,z)?.e>.5)folk.push({x,z,h,v:.9+rnd()*.5,off:0,t:rnd()*9,sz:.95+rnd()*.1})});const crowd=new Folk(S,folk.length,hi);
