@@ -370,6 +370,11 @@ function camera(dt){let d=st.h-camH;d=Math.atan2(Math.sin(d),Math.cos(d));camH+=
   // slide the camera in if a building is in the way
   for(let k=1;k>.35;k-=.1){const x=lerp(st.x,cp.x,k),z=lerp(st.z,cp.z,k);if(!(bCells.get(key(x,z))||[]).some(q=>q.h>cp.y&&inPoly(x,z,q.p))){cp.x=x;cp.z=z;break}}}
  const gy=hill(st.x,st.z);cp.y=Math.max(cp.y+gy,hill(cp.x,cp.z)+1.4);ct.y+=gy;cam.position.copy(cp);cam.lookAt(ct);cam.fov=lerp(port?68:58,port?76:68,clamp(Math.abs(st.v)/25,0,1));cam.updateProjectionMatrix()}
+// the sign names one of three divisions, by place and never by road
+const AREAS=M.places.areas;let area=null,areaT=0;
+function areaAt(x,z,cur){const hit=AREAS.filter(a=>inPoly(x,z,a.p));if(hit.length)return hit.includes(cur)?cur:hit[0];
+ return AREAS.map(a=>[Math.min(...a.p.map((p,i)=>segD(x,z,p,a.p[(i+1)%a.p.length]).d))-(a===cur?12:0),a]).sort((p,q)=>p[0]-q[0])[0][1]}
+function showArea(dt){const a=areaAt(st.x,st.z,area);if(a===area){areaT=0;return}if(area&&(areaT+=dt)<.5)return;area=a;areaT=0;$('street').firstElementChild.textContent=a.h;$('street').lastElementChild.textContent=a.n}
 function people(dt){folk.forEach((p,i)=>{const d=Math.hypot(p.x-st.x,p.z-st.z);p.t+=dt;
   if(d<160){if(st.y<3&&(d<5||p.j&&d<28)){const l=d||1;p.x+=(p.x-st.x)/l*5*dt;p.z+=(p.z-st.z)/l*5*dt;p.hop=1}else{p.x+=Math.sin(p.h)*p.v*dt;p.z+=Math.cos(p.h)*p.v*dt;const q=near(p.x,p.z);if(!q||q.r.w>9)p.h+=Math.PI;else{let a=q.h;if(Math.cos(a-p.h)<0)a+=Math.PI;const nx=p.x-q.px,nz=p.z-q.pz,l=Math.hypot(nx,nz)||1,e=q.e-1.1;p.x-=nx/l*clamp(e,-1,1)*1.5*dt;p.z-=nz/l*clamp(e,-1,1)*1.5*dt;p.h=Math.hypot(q.px-p.x,q.pz-p.z)>0&&q.d>0?a:p.h;if(near(p.x+Math.sin(a)*2,p.z+Math.cos(a)*2)?.e>3)p.h=a+Math.PI}}if(d>28)p.j=0}
   p.hop=Math.max(0,(p.hop||0)-dt*2);crowd.set(i,p.x,.15+Math.abs(Math.sin(p.t*5.2))*.03+p.hop*.12,p.z,p.h,p.t*(p.hop?2:1),d<160?1:0)});crowd.done()}
@@ -383,9 +388,9 @@ let last=performance.now(),slow=0,frames=0,menuA=0;
 function step(dt){
  const play=st.mode=='errands'||st.mode=='free';
  if(play){const{q,road}=drive(dt);
-  const n=q&&q.d<30?q.r:null;$('street').firstElementChild.textContent=n?.h||(n?.n?'נוף איילון':'שעלבים');$('street').lastElementChild.textContent=n?.n||'Shaalvim';
+showArea(dt);
   $('speed').firstElementChild.textContent=Math.round(Math.abs(st.v)*3.6);
-  if(st.mode=='errands'){st.t+=dt;const e=E[st.i],d=Math.hypot(e.x-st.x,e.z-st.z),left=LIMIT-st.t;$('task').firstElementChild.textContent=`Errand ${st.i+1} of 8 · ${Math.round(d)} m`;$('clock').firstElementChild.textContent=mmss(Math.max(0,left));$('clock').lastElementChild.textContent='to candles';setTime(lerp(.25,1,st.t/LIMIT));
+  if(st.mode=='errands'){st.t+=dt;const e=E[st.i],d=Math.hypot(e.x-st.x,e.z-st.z),left=LIMIT-st.t;$('task').firstElementChild.textContent=`Errand ${st.i+1} of 8 · ${areaAt(e.x,e.z).n} · ${Math.round(d)} m`;$('clock').firstElementChild.textContent=mmss(Math.max(0,left));$('clock').lastElementChild.textContent='to candles';setTime(lerp(.25,1,st.t/LIMIT));
    beacon.visible=arrow.visible=true;beacon.position.set(e.x,0,e.z);beacon.c.position.y=hill(e.x,e.z);beacon.a.position.y=5+Math.sin(st.t*3)*.5;beacon.a.rotation.y=st.t*2;arrow.position.set(st.x,st.y+3.5,st.z);arrow.rotation.y=Math.atan2(e.x-st.x,e.z-st.z);arrow.visible=st.view!=2&&d>25;
    if(d<9&&st.y<4&&Math.abs(st.v)<6){st.i++;tone([[523,0],[659,.12],[784,.24]],.35,'triangle',.3);if(st.i>=E.length)return finish(true);say(e.d);showTask()}else if(d<14&&Math.abs(st.v)>=6&&st.y<4)say('Slow down to stop here',900);
    if(left<=0)return finish(false)}
@@ -403,7 +408,7 @@ function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000;last=no
  let dt=Math.min(raw,.1);while(dt>0){const d=Math.min(dt,.034);step(d);dt-=d}comp?comp.render():R.render(S,cam)}
 F.build();
 S.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)o.frustumCulled=false});
-window.READY=true;window.GAME={hill,cam,st,E,step,near,joy,keys,R,begin,M,free,setTime,scene:S};
+window.READY=true;window.GAME={areaAt,hill,cam,st,E,step,near,joy,keys,R,begin,M,free,setTime,scene:S};
 const boot=d=>{if(d?.mode=='errands'||d?.mode=='free'){Object.assign(st,d);camH=st.h;begin(d.mode,true)}};
 setTime(.42);step(.016);
 $('play').hidden=false;$('how').textContent=touch?'Push the stick up to go, sideways to steer, down to reverse.':'Arrow keys or WASD to drive, Space to brake, H honk, V view, F fly, M map, R unstick.';
