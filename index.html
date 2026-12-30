@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Erev Shabbos in Shaalvim</title>
-<meta name="claude:search" content="A 3D life and driving game set in Shaalvim and Nof Ayalon, Israel, with real street layout and building outlines traced from OpenStreetMap. Learn in the Beis Midrash, work the pizza and chicken trucks, milk cows, play basketball, swim, visit families, and race the Friday errands before candle lighting, or just drive. Works with a thumb stick on phones and arrow keys on computers.">
+<title>Shaalvim: The Game</title>
+<meta name="claude:search" content="Shaalvim: The Game. A 3D open-world story game set in Shaalvim and Nof Ayalon, Israel. Keep the yeshiva schedule, take jobs from the Rosh Yeshiva and the Menahel as they fight over the yeshiva, drive, work, learn, and keep Shabbos. Works with a thumb stick on phones and a keyboard on computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
 <style>
@@ -33,22 +33,29 @@ button:focus-visible{outline:3px solid var(--sun)}
 #toast{top:176px;left:12px;background:var(--sign);border:2px solid #fff;border-radius:12px;padding:10px 18px;text-align:center;font-weight:500;width:max-content;max-width:min(330px,calc(100vw - 112px));opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
 #day{left:12px;top:84px;width:150px;height:44px;accent-color:var(--sun)}
-.card{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:20px 20px 34px;background:linear-gradient(#0d244400 25%,#0d2444e6 78%);z-index:10;overflow:auto}
-.sign{background:var(--sign);border:4px solid #fff;border-radius:14px;padding:12px 24px 14px;box-shadow:0 8px 30px #0006}
-.sign h1{margin:0;font-weight:800;font-size:clamp(27px,8vw,46px);line-height:1.08}
-.sign p{margin:0 0 4px;font-weight:700;font-size:clamp(23px,6.4vw,36px);line-height:1.1}
-.card>p{max-width:430px;margin:14px 0}
-.card .go{background:var(--sun);color:#2a1c00;font-weight:700;font-size:18px;min-height:54px;padding:0 26px;border-radius:27px}
+#cut{position:fixed;inset:0;background:#05080f;pointer-events:none;z-index:1}
+#start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:max(26px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));background:linear-gradient(#050a14b8,#050a1400 34%,#050a1400 58%,#050a14d9)}
+#start h1{margin:0;font-weight:800;line-height:.92;letter-spacing:-.02em;text-shadow:0 3px 26px #000a}#start h1 span,#start h1 b{display:block}#start h1 span{font-size:min(16.2vw,104px)}#start h1 b{font-size:min(16.2vw,104px);color:var(--sun)}
+#cap{margin:12px 0 0;font-size:16px;font-weight:500;text-shadow:0 1px 8px #000}
+#start .row{justify-content:flex-start;align-items:center}#start .go{background:var(--sun);color:#2a1c00;font-weight:700;font-size:20px;min-height:58px;padding:0 38px;border-radius:29px}
+#how{margin:12px 0 8px;max-width:520px;font-size:14px}details{font-size:13px;max-width:560px}summary{cursor:pointer;min-height:32px;line-height:32px}details p{margin:4px 0 8px;background:#050a14c0;padding:8px 10px;border-radius:8px}details a{color:#fff}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.fine{font-size:13px;opacity:.9}.fine a{color:#fff}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;z-index:4;background:radial-gradient(#fff0 45%,#1a1f2ccc)}
+#fade{position:fixed;inset:0;z-index:30;background:#05080f;opacity:0;transition:opacity .85s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}#fade.on{opacity:1}#fade b{font-size:34px;font-weight:800}#fade span{max-width:360px;min-height:3em}
+#wanted{top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#stars{font-size:21px;letter-spacing:1px;color:#fff;text-shadow:0 1px 5px #000}#stars.hot{color:var(--sun);animation:hot 1s steps(2) infinite}@keyframes hot{50%{opacity:.55}}
+#hp{width:120px;height:11px;border-radius:6px;background:#0009;border:2px solid #fff;overflow:hidden}#hp i{display:block;height:100%;background:#4cc06a;transition:width .15s}#hp.low i{background:#e2483a}
+#slot{left:12px;top:102px;min-height:34px;padding:3px 12px;font-size:13px;border-radius:17px;max-width:calc(100vw - 150px)}#slot.due{background:var(--sun);color:#2a1c00;font-weight:700}#slot.late{background:#a32a1c;color:#fff}[data-room] #slot{top:102px}
+.two{display:flex;gap:10px}#bHit{background:#a32a1c}#bGun{background:var(--glass)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.cards button{min-height:62px;padding:6px 10px;font-size:15px;background:#fff;color:#1c2430;border:2px solid var(--sign)}.cards button:disabled{background:#dcefe0;color:#1f5a34;border-color:#8cc39c}
 @media(hover:hover) and (pointer:fine){#stick,#pedals{display:none}}
 @media(max-height:480px){#task{top:72px}#map{width:92px;height:92px}#tools{top:12px;right:140px;grid-auto-flow:column}}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(prefers-reduced-motion:reduce){#stars.hot{animation:none}#toast{transition:none}}
 #stats{top:70px;left:12px;display:flex;gap:6px;font-size:13px;font-weight:500}
 #stats span{background:var(--glass);border-radius:9px;padding:3px 8px;white-space:nowrap}#stats .low{background:#a32a1c}
 [data-room] #map,[data-room] #bFix,[data-room] #bRide{display:none!important}[data-room] #tools{top:70px}
-.life #task{top:102px;cursor:pointer}.life #toast{top:182px}
-#hud:not(.life) #stats,#hud:not(.life) #bMenu,#hud:not(.life) #ctx,.life #bFly,#hud[data-on=foot].life #speed,#hud[data-on=foot].life #pedals,#hud[data-on=ride].life #pedals,#hud[data-on=foot].life #bView,#hud[data-on=ride].life #bView{display:none}
+.life #task{top:144px;cursor:pointer}.life #toast{top:228px}
+#hud[data-on=foot].life #speed,#hud[data-on=foot].life #pedals,#hud[data-on=ride].life #pedals,#hud[data-on=foot].life #bView,#hud[data-on=ride].life #bView{display:none}
 #ctx{right:14px;bottom:114px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100vw - 180px)}
 #hud[data-on=foot] #ctx,#hud[data-on=ride] #ctx{bottom:34px}
 #ctx button{min-height:54px;border-radius:27px;padding:8px 20px;font-weight:700;font-size:16px;touch-action:none}
@@ -73,42 +80,45 @@ button:focus-visible{outline:3px solid var(--sun)}
 .item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #ddd6c2}
 .item>i{font-style:normal;font-size:25px;width:32px;text-align:center;flex:none}.item>div{flex:1;min-width:0}.item b{display:block;font-weight:700}.item span{display:block;font-size:14px;color:#4c5666;line-height:1.35}
 .item button{flex:none;font-size:14px;max-width:110px}.item em{font-style:normal;font-weight:700;color:#247a44;font-size:14px}.item.done b{color:#247a44}
-.sheet nav{display:flex;gap:6px;margin-bottom:8px}.sheet nav button{flex:1;background:#fff;color:var(--sign);border:2px solid var(--sign);padding:0 4px}.sheet nav .on{background:var(--sign);color:#fff}
+.sheet nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.sheet nav button{flex:1 0 30%;min-height:44px;background:#fff;color:var(--sign);border:2px solid var(--sign);padding:0 4px}.sheet nav .on{background:var(--sign);color:#fff}
 .sheet canvas{width:100%;height:auto;border-radius:10px;background:#0a0500;touch-action:none}
 .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.pad.letters{grid-template-columns:repeat(6,1fr);gap:5px}.pad button{font-size:26px;min-height:56px;background:#fff;color:#1c2430;border:2px solid var(--sign)}
 .sheet .pad.letters button{font-size:21px;min-height:44px;padding:0;min-width:0}.milk .bar{height:24px;border-radius:12px;background:#ddd6c2;overflow:hidden;margin-bottom:12px}.milk .bar i{display:block;height:100%;width:0;background:#fff;border-right:3px solid var(--sign)}.milk .big{width:100%;min-height:90px;font-size:22px;font-weight:700}
 @media(min-width:760px){#panel{align-items:center}.sheet{border-radius:18px}}
 @media(hover:hover) and (pointer:fine){#ctx,#hud[data-on=foot] #ctx,#hud[data-on=ride] #ctx{bottom:26px}}
-@media(max-height:480px){.life #task{top:98px}#stats{top:66px}#ctx{bottom:106px}}
+@media(max-height:480px){#slot{top:98px}.life #task{top:138px}#stats{top:66px}#ctx{bottom:106px}}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="view" aria-label="3D view of Shaalvim and Nof Ayalon"></canvas>
 <div id="hud" hidden>
  <div id="street"><b lang="he" dir="rtl"></b><span></span></div>
  <div id="stats"></div>
+ <div id="wanted"><span id="stars" hidden></span><div id="hp" hidden role="img" aria-label="Health"><i></i></div></div>
+ <button id="slot" hidden></button>
  <div id="task" role="status"><small></small><span></span></div>
  <div id="clock"><b></b><span></span></div>
  <button id="map" aria-label="Enlarge map"><canvas></canvas></button>
- <div id="tools"><button id="bView">View</button><button id="bMenu">Menu</button><button id="bFly">Fly</button><button id="bSnd">Sound</button><button id="bFix">Unstick</button></div>
- <input id="day" type="range" min="0" max="100" value="20" aria-label="Time of day" hidden>
+ <div id="tools"><button id="bView">View</button><button id="bMenu">Menu</button><button id="bSnd">Sound</button><button id="bFix">Unstick</button></div>
  <div id="speed"><span>0</span><small>km/h</small></div>
  <div id="stick"><div id="nub"></div></div>
  <div id="pedals"><button id="bHonk">Honk</button><button id="bBrake">Brake</button></div>
- <div id="ctx"><button id="bRide" hidden></button><button id="bAct" hidden></button></div>
+ <div id="ctx"><div class="two"><button id="bGun" hidden>Ready</button><button id="bHit" hidden>Punch</button></div><button id="bRide" hidden></button><button id="bAct" hidden></button></div>
  <div id="meter" hidden><i></i></div>
  <div id="lr" hidden><button>Left</button><button>Right</button></div>
  <div id="toast" role="status"></div>
 </div>
 <div id="panel" hidden></div>
-<div class="card" id="start">
- <div class="sign"><p lang="he" dir="rtl">שעלבים · נוף איילון</p><h1>Shaalvim &amp; Nof Ayalon</h1></div>
- <p id="intro">You’re a bochur at the yeshiva with a van, a few coins and a week until Shabbos. Learn, work, help people, and get everything done before candle lighting.</p>
- <div class="row" id="play" hidden><button class="go" id="goL">Start</button><button class="go" id="goF" style="background:#fff;color:#0b2b55">Just drive</button></div>
- <p class="fine" id="how">Loading the town…</p>
- <button id="bGfx">Graphics</button>
- <p class="fine">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Terrain from <a href="https://opentopomap.org">OpenTopoMap</a> contours (CC-BY-SA; SRTM, Sonny). Leaf, bark and soil textures from EZ-Tree (MIT). Building outlines checked against Mapy.com maps and aerial photos. Building heights and windows are estimates; people, families and jobs are made up. The learning is a taste, not a psak: ask your rebbe.</p>
+<div id="cut"></div>
+<div id="start">
+ <header><h1><span>SHAALVIM:</span> <b>THE GAME</b></h1><p id="cap"></p></header>
+ <div class="low">
+  <div class="row" id="play" hidden><button class="go" id="goL">Start</button><button id="bGfx">Graphics</button></div>
+  <p id="how">Loading the town…</p>
+  <details><summary>About and credits</summary><p>The story, the Rosh Yeshiva, the Menahel and everyone else in this game are invented. They aren’t based on anyone at the real yeshiva.</p><p>Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Terrain from <a href="https://opentopomap.org">OpenTopoMap</a> contours (CC-BY-SA; SRTM, Sonny). Leaf, bark and soil textures from EZ-Tree (MIT). Building outlines checked against Mapy.com maps and aerial photos. Building heights and windows are estimates. The learning is a taste, not a psak: ask your rebbe.</p></details>
+ </div>
 </div>
-<div class="card" id="end" hidden><div class="sign"><p lang="he" dir="rtl">שבת שלום</p><h1 id="endT"></h1></div><p id="endP"></p><div class="row"><button class="go" id="again">Run it again</button><button class="go" id="roam" style="background:#fff;color:#0b2b55">Keep driving</button></div></div>
+<div id="hurt"></div>
+<div id="fade" hidden><b></b><span></span></div>
 <script src="data.js"></script>
 <script type="module" src="game.js"></script>
 <script>addEventListener('error',e=>{if(!window.READY)document.getElementById('how').textContent='The game could not load. Check your connection and reopen the page.'},true)</script>
