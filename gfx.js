@@ -2,7 +2,7 @@
 import * as T from 'three';
 const TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-export const U={eye:{value:new T.Vector3()},nearR:{value:80},time:{value:0},hmap:{value:null},hbox:{value:new T.Vector4()}};
+export const U={eye:{value:new T.Vector3()},nearR:{value:80},time:{value:0},hmap:{value:null},hbox:{value:new T.Vector4()},hk:{value:1},clr:{value:0}};
 
 // ---------- terrain heights, digitised from 10 m contours ----------
 let D;const BASE=190;
@@ -19,8 +19,8 @@ export const hill=(x,z)=>{const u=clamp((x-D.x0)/D.st,0,D.w-1.001),v=clamp((z-D.
 T.ShaderChunk.common+=`
 #ifndef HILL_DEF
 #define HILL_DEF
-uniform sampler2D hmap;uniform vec4 hbox;
-float hillH(vec2 p){return texture2D(hmap,(p-hbox.xy)*hbox.zw*1.+.5*hbox.zw*8.).r;}
+uniform sampler2D hmap;uniform vec4 hbox;uniform float hk;
+float hillH(vec2 p){return hk*texture2D(hmap,(p-hbox.xy)*hbox.zw*1.+.5*hbox.zw*8.).r;}
 #endif
 `;
 T.ShaderChunk.project_vertex=`
@@ -38,10 +38,16 @@ T.ShaderChunk.worldpos_vertex=T.ShaderChunk.worldpos_vertex.replace('worldPositi
 #ifndef NOHILL
 worldPosition.y+=hillH(worldPosition.xz);
 #endif`);
-const base=s=>{s.uniforms.hmap=U.hmap;s.uniforms.hbox=U.hbox};
+const base=s=>{s.uniforms.hmap=U.hmap;s.uniforms.hbox=U.hbox;s.uniforms.hk=U.hk};
 T.Material.prototype.onBeforeCompile=base;
 export const hook=(m,f,key)=>{m.onBeforeCompile=s=>{base(s);f(s)};m.customProgramCacheKey=()=>key;return m};
 export const noHill=m=>{m.defines={...m.defines,NOHILL:''};return m};
+
+// branches between the camera and the person you're following dissolve
+const clearView=s=>{s.uniforms.clr=U.clr;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float clr;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+#ifndef NOCLR
+if(vViewPosition.z<clr*(.8+.2*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.99,78.23)))*43758.5)))discard;
+#endif`)};
 
 // ---------- textures ----------
 export const tex=async(u,srgb,rep=true)=>{const b=await(await fetch('tex/'+u)).blob(),i=new Image(),o=URL.createObjectURL(b);await new Promise((a,r)=>{i.onload=a;i.onerror=r;i.src=o});const t=new T.Texture(i);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t};
@@ -113,7 +119,7 @@ export class Forest{
  add(k,bg,lg,map,h,w,bark,bn,bc,lt=0xffffff){
   // leaves further inside the crown are darker, and all are lit as one round mass
   const p=lg.attributes.position,n=lg.attributes.normal,c=new Float32Array(p.count*3),cy=h*.62;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)-cy,z=p.getZ(i),d=Math.hypot(x/w,y/(h*.42),z/w),l=Math.hypot(x,y*.8+h*.12,z)||1,a=clamp(.42+.68*d*d,.42,1.1)*(.9+.18*clamp(y/(h*.4),-1,1));c[i*3]=c[i*3+1]=c[i*3+2]=a;n.setXYZ(i,lerp(n.getX(i),x/l,.75),lerp(n.getY(i),(y*.8+h*.12)/l,.75),lerp(n.getZ(i),z/l,.75))}lg.setAttribute('color',new T.BufferAttribute(c,3));
-  const bm=new T.MeshStandardMaterial({map:bark,normalMap:bn,color:bc,roughness:.95}),lm=leafMat(map,lt,1);
+  const bm=new T.MeshStandardMaterial({map:bark,normalMap:bn,color:bc,roughness:.95}),lm=leafMat(map,lt,1);hook(bm,clearView,'bark');
   this.sp[k]={k,bg,lg,bm,lm,h,w,map,lt,bc,list:[],cap:this.hi?(k=='bush'?420:260):(k=='bush'?90:55)}}
  bake(s){const n=this.hi?512:256,rt=new T.WebGLRenderTarget(n,n,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,samples:4}),sc=new T.Scene(),w=s.w*1.06,cam=new T.OrthographicCamera(-w,w,s.h*1.03,-.02,-50,50);
   const L=new T.Mesh(s.lg,noHill(new T.MeshBasicMaterial({map:s.map,color:s.lt,vertexColors:true,alphaTest:.45,side:T.DoubleSide}))),B=new T.Mesh(s.bg,noHill(new T.MeshBasicMaterial({map:s.bm.map,color:C(s.bc).multiplyScalar(.6)})));sc.add(L,B);cam.position.set(0,0,10);cam.lookAt(0,0,0);
@@ -130,7 +136,7 @@ export class Forest{
   for(const s of Object.values(this.sp)){s.bi.count=s.li.count=s.n;s.bi.instanceMatrix.needsUpdate=s.li.instanceMatrix.needsUpdate=true;s.li.instanceColor.needsUpdate=true}U.eye.value.set(x,0,z)}
 }
 const C=h=>new T.Color(h),AVG={oak:0x2c4218,lime:0x5e7a1c,jac:0x8f78b4,olive:0x5a6644,pine:0x2c3f1c,bush:0x2c4218,cyp:0x243a18,palm:0x55702c};
-export function leafMat(map,color,wind,imp){const m=new T.MeshStandardMaterial({map,color,alphaTest:imp?.32:.42,side:T.DoubleSide,roughness:.82,vertexColors:!imp,envMapIntensity:.7});return hook(m,s=>{Object.assign(s.uniforms,{eye:U.eye,nearR:U.nearR,time:U.time});
+export function leafMat(map,color,wind,imp){const m=new T.MeshStandardMaterial({map,color,alphaTest:imp?.32:.42,side:T.DoubleSide,roughness:.82,vertexColors:!imp,envMapIntensity:.7});return hook(m,s=>{clearView(s);Object.assign(s.uniforms,{eye:U.eye,nearR:U.nearR,time:U.time});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 eye;uniform float nearR,time;').replace('#include <begin_vertex>',imp?`#include <begin_vertex>
   #ifdef USE_INSTANCING
   if(distance(instanceMatrix[3].xz,eye.xz)<nearR-2.)transformed*=0.;
@@ -187,7 +193,7 @@ export class Folk{
 export class Grass{// a ring of blades around the viewer, on green or scrubby ground
  constructor(S,n,R0,ok){const c=document.createElement('canvas');c.width=256;c.height=128;const k=c.getContext('2d');for(let i=0;i<120;i++){const x=rnd()*256,h=(30+rnd()*92)*(.35+.65*Math.sin(x/256*Math.PI)),b=(rnd()-.5)*46,v=.65+rnd()*.5;k.fillStyle=`rgb(${160*v|0},${160*v|0},${98*v|0})`;k.beginPath();k.moveTo(x-2.4,128);k.quadraticCurveTo(x+b*.3,128-h*.6,x+b,128-h);k.quadraticCurveTo(x+b*.3+3,128-h*.55,x+2.4,128);k.fill()}
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const q=mergeG([0,1,2].map(i=>new T.PlaneGeometry(1,.42).translate(0,.19,0).rotateY(i*1.9+.4).translate((i-1)*.34,0,[.3,-.25,.12][i])));const nn=q.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);
-  this.m=new T.InstancedMesh(q,leafMat(t,0xffffff,1),n);this.m.material.vertexColors=false;this.m.material.alphaTest=.35;this.m.frustumCulled=false;this.m.receiveShadow=true;S.add(this.m);this.m.setColorAt(0,C(0xffffff));Object.assign(this,{n,R:R0,ok,st:R0*2/Math.sqrt(n)*.86})}
+  this.m=new T.InstancedMesh(q,leafMat(t,0xffffff,1),n);this.m.material.vertexColors=false;this.m.material.alphaTest=.35;this.m.material.defines={...this.m.material.defines,NOCLR:''};this.m.frustumCulled=false;this.m.receiveShadow=true;S.add(this.m);this.m.setColorAt(0,C(0xffffff));Object.assign(this,{n,R:R0,ok,st:R0*2/Math.sqrt(n)*.86})}
  update(x,z){const s=this.st,ix=Math.round(x/s),iz=Math.round(z/s);if(ix===this.ix&&iz===this.iz)return;if(this.ix!==undefined&&Math.abs(ix-this.ix)+Math.abs(iz-this.iz)<3)return;this.ix=ix;this.iz=iz;const O=new T.Object3D(),q=Math.ceil(this.R/s),col=C(0);let k=0;
   for(let i=-q;i<=q&&k<this.n;i++)for(let j=-q;j<=q&&k<this.n;j++){const a=ix+i,b=iz+j,h=Math.sin(a*127.1+b*311.7)*43758.5,f=h-Math.floor(h),h2=Math.sin(a*269.5+b*183.3)*43758.5,f2=h2-Math.floor(h2),X=(a+f-.5)*s,Z=(b+f2-.5)*s,d=Math.hypot(X-x,Z-z);if(d>this.R)continue;const g=this.ok(X,Z);if(!g)continue;const e=Math.min(1,(this.R-d)/8);O.position.set(X,0,Z);O.rotation.set(0,f*6.3,0);O.scale.set(1.1*g.s,g.s*(.6+f2*.8)*e,1.1*g.s);O.updateMatrix();this.m.setMatrixAt(k,O.matrix);this.m.setColorAt(k,col.set(g.c).multiplyScalar(.8+f*.4));k++}
   this.m.count=k;this.m.instanceMatrix.needsUpdate=true;this.m.instanceColor.needsUpdate=true}}

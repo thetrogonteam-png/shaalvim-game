@@ -1,11 +1,16 @@
 # Erev Shabbos in Shaalvim
 
-A 3D driving game set in Shaalvim and Nof Ayalon. It is a plain static site: there is nothing to build or install.
+A 3D life and driving game set in Shaalvim and Nof Ayalon. It is a plain static site: there is nothing to build or install.
 
 ## Files
 
 - `index.html`: the page, menus and controls
 - `game.js`: driving, errands, buildings, roads
+- `life.js`: walking, people, quests, jobs, the farm, the week and Shabbos
+- `rooms.js`: walk-in rooms, characters, animals and rides
+- `sessions.js`: Rabbi Yochai's learning sessions
+- `content.js`: sefarim, melachos, shops, jobs and deliveries
+- `minigames.js`: the 39 melachos games and workshop games
 - `gfx.js`: textures, trees, vehicles, people, terrain
 - `data.js`: streets, buildings and land cover
 - `dem.json`: terrain heights
