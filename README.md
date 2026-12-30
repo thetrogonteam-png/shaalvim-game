@@ -11,6 +11,10 @@ A 3D life and driving game set in Shaalvim and Nof Ayalon. It is a plain static 
 - `sessions.js`: Rabbi Yochai's learning sessions
 - `content.js`: sefarim, melachos, shops, jobs and deliveries
 - `minigames.js`: the 39 melachos games and workshop games
+- `town.js`: the raised courts, campus fence, playgrounds, footpaths, shrubs and building details
+- `cars.js`: town traffic, crashes and damage
+- `look.js`: lighting effects for High graphics
+- `people.json`: sculpted figures
 - `gfx.js`: textures, trees, vehicles, people, terrain
 - `data.js`: streets, buildings and land cover
 - `dem.json`: terrain heights

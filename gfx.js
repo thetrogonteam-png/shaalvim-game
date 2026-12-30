@@ -6,11 +6,13 @@ export const U={eye:{value:new T.Vector3()},nearR:{value:80},time:{value:0},hmap
 
 // ---------- terrain heights, digitised from 10 m contours ----------
 let D;const BASE=190;
-export async function loadTerrain(){
+export async function loadTerrain(pads=[]){
  const j=await(await fetch('dem.json')).json(),b=atob(j.d),n=j.w*j.h,src=new Float32Array(n);for(let i=0;i<n;i++)src[i]=(b.charCodeAt(i*2)|b.charCodeAt(i*2+1)<<8)/50+100-BASE;
  // smooth cubic upsampling to 8 m so slopes have no creases
  const w=(j.w-1)*2+1,h=(j.h-1)*2+1,g=new Float32Array(w*h),at=(x,y)=>src[clamp(y,0,j.h-1)*j.w+clamp(x,0,j.w-1)],cu=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x>>1,Y=y>>1,tx=(x&1)/2,ty=(y&1)/2,r=[];for(let k=-1;k<3;k++)r.push(cu(at(X-1,Y+k),at(X,Y+k),at(X+1,Y+k),at(X+2,Y+k),tx));g[y*w+x]=cu(...r,ty)}
+ // level the ground under courts, easing back into the slope around them
+ for(const q of pads){let s=0,n=0;const on=(x,y)=>{const X=j.x0+x*j.st/2-q.c[0],Z=j.z0+y*j.st/2-q.c[1];return Math.max(Math.abs(X*q.u[0]+Z*q.u[1])-q.a,Math.abs(X*q.v[0]+Z*q.v[1])-q.b)};for(let k=0;k<2;k++)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=on(x,y);if(!k){if(d<4){s+=g[y*w+x];n++}}else if(d<q.m+q.f){const t=clamp((d-q.m)/q.f,0,1),e=t*t*(3-2*t);g[y*w+x]=lerp(s/n,g[y*w+x],e)}}}
  const half=new Uint16Array(w*h);for(let i=0;i<g.length;i++){half[i]=T.DataUtils.toHalfFloat(g[i]);g[i]=T.DataUtils.fromHalfFloat(half[i])}
  const t=new T.DataTexture(half,w,h,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;
  D={g,w,h,x0:j.x0,z0:j.z0,st:j.st/2,x1:j.x0+(w-1)*j.st/2,z1:j.z0+(h-1)*j.st/2};U.hmap.value=t;U.hbox.value.set(D.x0,D.z0,1/(D.st*w),1/(D.st*h));return D}
@@ -124,12 +126,12 @@ export class Forest{
  bake(s){const n=this.hi?512:256,rt=new T.WebGLRenderTarget(n,n,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,samples:4}),sc=new T.Scene(),w=s.w*1.06,cam=new T.OrthographicCamera(-w,w,s.h*1.03,-.02,-50,50);
   const L=new T.Mesh(s.lg,noHill(new T.MeshBasicMaterial({map:s.map,color:s.lt,vertexColors:true,alphaTest:.45,side:T.DoubleSide}))),B=new T.Mesh(s.bg,noHill(new T.MeshBasicMaterial({map:s.bm.map,color:C(s.bc).multiplyScalar(.6)})));sc.add(L,B);cam.position.set(0,0,10);cam.lookAt(0,0,0);
   const o=this.R.getClearColor(new T.Color()),oa=this.R.getClearAlpha();this.R.setClearColor(AVG[s.k]||0x3c4a24,0);this.R.setRenderTarget(rt);this.R.clear();this.R.render(sc,cam);this.R.setRenderTarget(null);this.R.setClearColor(o,oa);rt.texture.anisotropy=4;return rt.texture}
- plant(k,x,z,s,r,c){this.sp[k].list.push({x,z,s,r,c})}
+ plant(k,x,z,s,r,c){if(k=='jac')k='lime';this.sp[k].list.push({x,z,s,r,c})}
  build(){const O=new T.Object3D(),CELL=250;this.cells=new Map();
   for(const s of Object.values(this.sp)){s.bi=new T.InstancedMesh(s.bg,s.bm,s.cap);s.li=new T.InstancedMesh(s.lg,s.lm,s.cap);for(const m of[s.bi,s.li]){m.count=0;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.S.add(m)}s.li.setColorAt(0,C(0xffffff));
    const im=leafMat(this.bake(s),0xffffff,0,true),W=s.w*2.12,q=[];for(let i=0;i<3;i++)q.push(new T.PlaneGeometry(W,s.h*1.05).translate(0,s.h*.505,0).rotateY(i*Math.PI/3));const g=mergeG(q),nn=g.attributes.normal;for(let i=0;i<nn.count;i++){const y=g.attributes.position.getY(i)/s.h,x=g.attributes.position.getX(i),z=g.attributes.position.getZ(i),l=Math.hypot(x*.7,1+y,z*.7);nn.setXYZ(i,x*.7/l,(1+y)/l,z*.7/l)}
    const ch=new Map();for(const t of s.list){const key=Math.floor(t.x/CELL)+','+Math.floor(t.z/CELL);ch.has(key)||ch.set(key,[]);ch.get(key).push(t);const k2=Math.floor(t.x/40)+','+Math.floor(t.z/40);this.cells.has(k2)||this.cells.set(k2,[]);t.sp=s;this.cells.get(k2).push(t)}
-   for(const L of ch.values()){const m=new T.InstancedMesh(g,im,L.length);L.forEach((t,i)=>{O.position.set(t.x,0,t.z);O.rotation.set(0,t.r,0);O.scale.set(t.s,t.s*(t.sy||1),t.s);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,t.c)});m.computeBoundingSphere();m.boundingSphere.radius+=90;m.castShadow=true;m.receiveShadow=false;this.S.add(m)}}}
+   for(const L of ch.values()){const m=new T.InstancedMesh(g,im,L.length);L.forEach((t,i)=>{O.position.set(t.x,0,t.z);O.rotation.set(0,t.r,0);O.scale.set(t.s,t.s*(t.sy||1),t.s);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,t.c)});m.computeBoundingSphere();m.boundingSphere.radius+=90;m.castShadow=this.hi;m.receiveShadow=false;this.S.add(m)}}}
  update(x,z){if(this.last&&Math.hypot(x-this.last[0],z-this.last[1])<5)return;this.last=[x,z];const Rn=U.nearR.value,q=Math.ceil(Rn/40),cx=Math.floor(x/40),cz=Math.floor(z/40),O=new T.Object3D(),near=[];
   for(let i=-q;i<=q;i++)for(let j=-q;j<=q;j++)for(const t of this.cells.get((cx+i)+','+(cz+j))||[]){const d=Math.hypot(t.x-x,t.z-z);if(d<Rn){t.d=d;near.push(t)}}near.sort((a,b)=>a.d-b.d);
   for(const s of Object.values(this.sp))s.n=0;for(const t of near){const s=t.sp;if(s.n>=s.cap)continue;O.position.set(t.x,-.05,t.z);O.rotation.set(0,t.r,0);O.scale.set(t.s,t.s*(t.sy||1),t.s);O.updateMatrix();s.bi.setMatrixAt(s.n,O.matrix);s.li.setMatrixAt(s.n,O.matrix);s.li.setColorAt(s.n,t.c);s.n++}
@@ -158,11 +160,13 @@ export const SPEC={
  sedan:{L:4.6,W:1.8,wr:.32,ax:[-1.38,1.4],belt:[[-1,.82],[-.85,.95],[.35,.92],[.8,.8],[1,.6]],top:[[-1,.86],[-.72,.99],[-.6,1.05],[-.38,1.38],[-.08,1.45],[.1,1.4],[.4,.96],[.8,.84],[1,.62]],cab:[-.62,.4],pil:[-.36,.02]},
  suv:{L:4.55,W:1.88,wr:.36,ax:[-1.33,1.36],belt:[[-1,.98],[-.9,1.04],[.35,1.02],[.8,.96],[1,.74]],top:[[-1,1.05],[-.94,1.45],[-.78,1.66],[-.2,1.7],[.1,1.63],[.42,1.08],[.8,1],[1,.78]],cab:[-.93,.41],pil:[-.5,.02]},
  van:{L:5.1,W:1.96,wr:.36,ax:[-1.55,1.62],belt:[[-1,1.1],[-.9,1.14],[.55,1.1],[.85,1],[1,.78]],top:[[-1,1.2],[-.97,1.9],[-.9,2.06],[-.2,2.1],[.28,2.04],[.42,1.92],[.7,1.16],[.88,1.03],[1,.8]],cab:[-.95,.69],pil:[-.42,.12,.38]}};
-export function carGeometry(s){const n=64,P=[],I=[[],[],[]],hw=s.W/2,wid=t=>hw*(1-.1*Math.pow(Math.abs(t),6)-.06*Math.pow(Math.max(0,t),4)),m=11;
- for(let i=0;i<=n;i++){const t=lerp(-1,1,i/n),e=Math.pow(Math.abs(t),10)*.1,z=t*s.L/2*(1-0),b=.24+Math.pow(Math.abs(t),8)*.14,k=curve(s.belt,t),y=Math.max(curve(s.top,t),k+.015),w=wid(t),c=clamp((y-k)/.5,0,1),rw=w*lerp(.94,.78,c);
-  P.push([[0,b,z],[w*.86,b,z],[w*.97,b+.08,z],[w*1.005,lerp(b,k,.45),z],[w*1,lerp(b,k,.72),z],[w*.975,k-.03,z],[w*.95,k,z],[lerp(w*.95,rw,.92),lerp(k,y,.86),z],[rw*.94,lerp(k,y,.965),z],[rw*.72,y-.006*c,z],[0,y+.02*c,z]])}
+export function carGeometry(s,n0=64){let n=clamp(n0,40,84),P=[],TT=[],I=[[],[],[]],hw=s.W/2,wid=t=>hw*(1-.1*Math.pow(Math.abs(t),6)-.06*Math.pow(Math.max(0,t),4)),m=11;
+ for(let i=0;i<=n;i++){const t=lerp(-1,1,i/n),e=Math.pow(Math.abs(t),10)*.1,z=t*(s.L/2-.08),b=.24+Math.pow(Math.abs(t),8)*.14,k=curve(s.belt,t),y=Math.max(curve(s.top,t),k+.015),w=wid(t),c=clamp((y-k)/.5,0,1),rw=w*lerp(.94,.78,c);
+  P.push([[0,b,z],[w*.86,b,z],[w*.97,b+.08,z],[w*1.005,lerp(b,k,.45),z],[w*1,lerp(b,k,.72),z],[w*.975,k-.03,z],[w*.95,k,z],[lerp(w*.95,rw,.92),lerp(k,y,.86),z],[rw*.94,lerp(k,y,.965),z],[rw*.72,y-.006*c,z],[0,y+.02*c,z]]);TT.push(t)}
+ // rounded nose and tail
+ const ends=(r,q)=>[[.05,.965],[.08,.87]].map(([d,f])=>r.map(v=>[v[0]*(f*.5+.5),.62+(v[1]-.62)*f,v[2]+q*d]));P=[...ends(P[0],-1).reverse(),...P,...ends(P.at(-1),1)];TT=[-1,-1,...TT,1,1];n=P.length-1;
  const pos=[],col=[];for(const sd of[1,-1])for(const r of P)for(const v of r)pos.push(v[0]*sd,v[1],v[2]);const at=(sd,i,j)=>(sd>0?0:(n+1)*m)+i*m+j;
- for(const sd of[1,-1])for(let i=0;i<n;i++){const t=lerp(-1,1,(i+.5)/n),inC=t>s.cab[0]&&t<s.cab[1],ks=curve(s.top,t)-curve(s.belt,t),dy=Math.abs(curve(s.top,t+.02)-curve(s.top,t-.02))/.04/(s.L/2);
+ for(const sd of[1,-1])for(let i=0;i<n;i++){const t=(TT[i]+TT[i+1])/2,inC=t>s.cab[0]&&t<s.cab[1],ks=curve(s.top,t)-curve(s.belt,t),dy=Math.abs(curve(s.top,t+.02)-curve(s.top,t-.02))/.04/(s.L/2);
   for(let j=0;j<m-1;j++){let g=0;const pil=s.pil.some(p=>Math.abs(t-p)<.022);if(j==6&&inC&&ks>.16&&!pil)g=1;if((j==8||j==9)&&dy>.42&&ks>.12&&(t>s.cab[0]-.06&&t<s.cab[1]+.02))g=1;if(j<2)g=2;const a=at(sd,i,j),b=at(sd,i,j+1),c=at(sd,i+1,j),d=at(sd,i+1,j+1);sd>0?I[g].push(a,b,c,b,d,c):I[g].push(a,c,b,b,c,d)}}
  const caps=[];for(const e of[0,n])for(const sd of[1,-1]){const b0=pos.length/3;for(const v of P[e]){pos.push(v[0]*sd,v[1],v[2]);caps.push([pos.length/3-1,e?1:-1])}for(let j=0;j<m-2;j++){const a=b0,b=b0+j+1,c=b0+j+2;const X=k=>pos[k*3],Y=k=>pos[k*3+1],nz=(X(b)-X(a))*(Y(c)-Y(a))-(Y(b)-Y(a))*(X(c)-X(a));nz*(e?1:-1)>0?I[0].push(a,b,c):I[0].push(a,c,b)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));const all=I.flat();g.setIndex(all);g.computeVertexNormals();
@@ -177,23 +181,35 @@ export const carMats=hi=>{const paint=hi?new T.MeshPhysicalMaterial({color:0xfff
 export function carDetails(s){// lights, plates, mirrors, bumper lines, dark wheel wells
  const hz=s.L/2,w=s.W/2,k=curve(s.belt,.9),kb=curve(s.belt,-.95),B=(a,b,c,x,y,z,ry=0)=>new T.BoxGeometry(a,b,c).rotateY(ry).translate(x,y,z),o={head:[],tail:[],dark:[],plate:[]};
  for(const q of[-1,1]){o.head.push(B(.36,.13,.12,q*w*.66,k-.13,hz*.955,q*.35));o.tail.push(B(.2,s.L>5?.44:.17,.1,q*w*.74,kb-.12+(s.L>5?.1:0),-hz*.975,-q*.25));o.dark.push(B(.11,.13,.2,q*(w+.1),curve(s.belt,.36)+.08,hz*.36));for(const z of s.ax)o.dark.push(new T.CylinderGeometry(s.wr+.06,s.wr+.06,.24,20).rotateZ(Math.PI/2).translate(q*(w-.105),s.wr,z));for(const z of s.pil)o.dark.push(B(.03,.025,.13,q*w*1.0,k-.02,z*hz-.22))}
+ const big=s.L>5,side=t=>w*(1-.1*Math.pow(Math.abs(t),6)-.06*Math.pow(Math.max(0,t),4)),strip=(t,y0,y1)=>{for(const q of[-1,1])o.dark.push(B(.012,y1-y0,.014,q*(side(t)*1.003-.001),(y0+y1)/2,t*(hz-.08)))};
+ // door gaps, sills, grille, wipers, handles
+ for(const t of[s.cab[0]+.06,...s.pil,s.cab[1]-.1])strip(t,.36,curve(s.belt,t)-.05);for(const q of[-1,1]){o.dark.push(B(.05,.1,s.ax[1]-s.ax[0]-s.wr*2.4,q*(w*.99),.3,(s.ax[0]+s.ax[1])/2));if(big||s.top[4][1]>1.6)o.dark.push(B(.035,.035,s.L*.5,q*w*.68,s.top[big?3:3][1]+.05,-hz*.2));o.dark.push(B(.45,.012,.02,q*.3-.1,k+.13,hz*(big?.77:.52)))}
+ for(let i=0;i<3;i++)o.dark.push(B(s.W*.42,.022,.03,0,k-.1-i*.05,hz-.015));o.dark.push(new T.CylinderGeometry(.035,.035,.12,10).rotateX(Math.PI/2).translate(-w*.55,.27,-hz));o.tail.push(B(.42,.03,.03,0,curve(s.top,-.9)+.01,-hz*.93));
+ if(big){o.dark.push(B(.014,1.32,.02,0,1.18,-hz+.004),B(.05,.2,.035,.09,.98,-hz-.008),B(.05,.2,.035,-.09,.98,-hz-.008),B(s.W*.9,.13,.13,0,.34,-hz-.01),B(.02,.42,.025,.34,1.35,-hz+.02));for(const q of[-1,1])for(const y of[.62,1.06])o.dark.push(B(.035,.09,.03,q*(w*.9),y,-hz+.02))}else o.dark.push(B(s.W*.7,.012,.02,0,kb-.28,-hz+.005));
  o.dark.push(B(s.W*.62,.14,.08,0,.42,hz*.985),B(s.W*.86,.1,.08,0,.33,-hz*.985));o.plate.push(B(.5,.11,.03,0,.44,hz+.03),B(.5,.11,.03,0,.62,-hz-.01));
  return o}
 
 // ---------- people ----------
-export class Folk{
- constructor(S,n,hi){const cs=hi?[4,10]:[2,6],M=(g,c,k=n)=>{const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({color:c,roughness:.85}),k);m.frustumCulled=false;m.castShadow=true;S.add(m);return m},cap=(r,l,y)=>new T.CapsuleGeometry(r,l,...cs).translate(0,y,0);
-  this.n=n;this.leg=M(cap(.075,.68,-.42),0x1b1e25,n*2);this.shoe=M(new T.CapsuleGeometry(.05,.15,3,8).rotateX(Math.PI/2).translate(0,-.83,.05),0x0e0e10,n*2);this.torso=M(new T.CapsuleGeometry(.165,.36,5,12).scale(1.12,1,.74).translate(0,1.16,0),0xffffff);this.arm=M(cap(.05,.5,-.27),0xffffff,n*2);this.hand=M(new T.SphereGeometry(.05,6,5).translate(0,-.6,0),0xc99a78,n*2);this.head=M(new T.SphereGeometry(.108,14,12).scale(.92,1.18,1).translate(0,1.65,0),0xffffff);this.neck=M(cap(.05,.08,1.5),0xc99a78);this.hair=M(new T.SphereGeometry(.116,14,8,0,TAU,0,1.45).rotateX(-.35).translate(0,1.68,-.005),0xffffff);this.cap=M(new T.SphereGeometry(.092,12,5,0,TAU,0,.85).rotateX(-.5).translate(0,1.725,-.022),0xffffff);
-  const sh=[0xf4f4f1,0xf4f4f1,0xdfe7f0,0x9fb4cc,0x39465c],sk=[0xd9ab88,0xc8926c,0xe3bb9b,0xa87450],hr=[0x2a1d14,0x15110e,0x5a3d25,0x3b2a1c];for(let i=0;i<n;i++){const a=C(sh[rnd()*5|0]);this.torso.setColorAt(i,a);this.arm.setColorAt(i*2,a);this.arm.setColorAt(i*2+1,a);this.head.setColorAt(i,C(sk[rnd()*4|0]));this.hair.setColorAt(i,C(hr[rnd()*4|0]));this.cap.setColorAt(i,C(rnd()<.6?0x14151a:[0x27406b,0x6b2430,0xe8e6df][rnd()*3|0]))}
-  this.O=new T.Object3D();this.O.rotation.order='YXZ';this.m=new T.Matrix4();this.m2=new T.Matrix4()}
- set(i,x,y,z,h,t,k){const O=this.O;O.position.set(x,y,z);O.rotation.set(0,h,0);O.updateMatrix();for(const q of[this.torso,this.head,this.neck,this.hair,this.cap])q.setMatrixAt(i,O.matrix);const sw=Math.sin(t*5.2)*.5*k;
-  for(const s of[0,1]){const a=s?-sw:sw;this.m.makeRotationX(a).setPosition(s?.09:-.09,.9,0);this.m2.multiplyMatrices(O.matrix,this.m);this.leg.setMatrixAt(i*2+s,this.m2);this.shoe.setMatrixAt(i*2+s,this.m2);this.m.makeRotationX(-a*.8).setPosition(s?.215:-.215,1.4,0);this.m2.multiplyMatrices(O.matrix,this.m);this.arm.setMatrixAt(i*2+s,this.m2);this.hand.setMatrixAt(i*2+s,this.m2)}}
- done(){for(const q of[this.leg,this.shoe,this.torso,this.arm,this.hand,this.head,this.neck,this.hair,this.cap])q.instanceMatrix.needsUpdate=true}}
+export class Folk{// everyone out for a walk, drawn together; the closest few are swapped for full figures by the game
+ constructor(S,n,q,mat,looks){const M=(g,k)=>{const m=new T.InstancedMesh(g,mat,k);m.frustumCulled=false;m.castShadow=true;S.add(m);m.setColorAt(0,C(0xffffff));return m};this.n=n;this.b=M(q.body,n);for(const k of['thigh','shin','uarm','farm'])this[k]=M(q[k],n*2);
+  this.looks=looks.map(c=>C(c));this.k=0;
+  this.O=new T.Object3D();this.O.rotation.order='YXZ';this.a=new T.Matrix4();this.c=new T.Matrix4();this.d=new T.Matrix4()}
+ begin(){this.k=0}
+ set(who,x,y,z,h,t,k){const i=this.k++,col=this.looks[who%this.looks.length];this.b.setColorAt(i,col);for(const e of[0,1]){this.uarm.setColorAt(i*2+e,col);this.farm.setColorAt(i*2+e,col)}const O=this.O;O.position.set(x,y,z);O.rotation.set(0,h,0);O.updateMatrix();this.b.setMatrixAt(i,O.matrix);const p=t*5.2,A=.42*k,s=Math.sin(p),c=Math.cos(p);
+  for(const e of[0,1]){const g=e?-1:1,hip=-s*A*g-.05*k,kn=.07+Math.max(0,c*g)*A*1.35;this.a.makeRotationX(hip).setPosition(e?.092:-.092,.925,0);this.c.multiplyMatrices(O.matrix,this.a);this.thigh.setMatrixAt(i*2+e,this.c);this.a.makeRotationX(kn).setPosition(0,-.44,.004);this.d.multiplyMatrices(this.c,this.a);this.shin.setMatrixAt(i*2+e,this.d);
+   this.a.makeRotationX(s*A*.85*g).setPosition(e?.19:-.19,1.415,-.01);this.c.multiplyMatrices(O.matrix,this.a);this.uarm.setMatrixAt(i*2+e,this.c);this.a.makeRotationX(-.25).setPosition(0,-.29,.003);this.d.multiplyMatrices(this.c,this.a);this.farm.setMatrixAt(i*2+e,this.d)}}
+ done(){for(const q of[this.b,this.thigh,this.shin,this.uarm,this.farm]){q.count=q===this.b?this.k:this.k*2;q.instanceMatrix.needsUpdate=true;if(q.instanceColor)q.instanceColor.needsUpdate=true}}}
 
 export class Grass{// a ring of blades around the viewer, on green or scrubby ground
- constructor(S,n,R0,ok){const c=document.createElement('canvas');c.width=256;c.height=128;const k=c.getContext('2d');for(let i=0;i<120;i++){const x=rnd()*256,h=(30+rnd()*92)*(.35+.65*Math.sin(x/256*Math.PI)),b=(rnd()-.5)*46,v=.65+rnd()*.5;k.fillStyle=`rgb(${160*v|0},${160*v|0},${98*v|0})`;k.beginPath();k.moveTo(x-2.4,128);k.quadraticCurveTo(x+b*.3,128-h*.6,x+b,128-h);k.quadraticCurveTo(x+b*.3+3,128-h*.55,x+2.4,128);k.fill()}
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const q=mergeG([0,1,2].map(i=>new T.PlaneGeometry(1,.42).translate(0,.19,0).rotateY(i*1.9+.4).translate((i-1)*.34,0,[.3,-.25,.12][i])));const nn=q.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);
-  this.m=new T.InstancedMesh(q,leafMat(t,0xffffff,1),n);this.m.material.vertexColors=false;this.m.material.alphaTest=.35;this.m.material.defines={...this.m.material.defines,NOCLR:''};this.m.frustumCulled=false;this.m.receiveShadow=true;S.add(this.m);this.m.setColorAt(0,C(0xffffff));Object.assign(this,{n,R:R0,ok,st:R0*2/Math.sqrt(n)*.86})}
+ constructor(S,n,R0,ok,blades=18){const P=[],N=[],K=[],V=[];// tufts of real blades, each bent and tapered
+  for(let i=0;i<blades;i++){const a=rnd()*TAU,d=Math.sqrt(rnd())*.36,x=Math.cos(a)*d,z=Math.sin(a)*d,h=.09+rnd()*rnd()*.27,b=rnd()*TAU,w=.006+rnd()*.007,l=h*(.25+rnd()*.75),bx=Math.cos(b),bz=Math.sin(b),px=-bz*w,pz=bx*w,g=.75+rnd()*.5,dry=rnd()<.3?1:0,A=[x-px,0,z-pz],B=[x+px,0,z+pz],C1=[x-px*.7+bx*l*.32,h*.62,z-pz*.7+bz*l*.32],D1=[x+px*.7+bx*l*.32,h*.62,z+pz*.7+bz*l*.32],E=[x+bx*l,h,z+bz*l];
+   const c=t=>[(.42+t*.5+dry*.28*t)*g,(.44+t*.52+dry*.12*t)*g,(.3+t*.22)*g];for(const t of[[A,B,D1],[A,D1,C1],[C1,D1,E]])for(const v of t){P.push(...v);N.push(bx*.25,.95,bz*.25);K.push(...c(v[1]/h));V.push(0,0)}}
+  const q=new T.BufferGeometry();for(const[n0,a,k]of[['position',P,3],['normal',N,3],['color',K,3],['uv',V,2]])q.setAttribute(n0,new T.Float32BufferAttribute(a,k));
+  const m=hook(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9,envMapIntensity:.5}),s=>{s.uniforms.time=U.time;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float time;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;float gust=sin(time*1.1+ph)+.5*sin(time*2.7+ph*2.3);transformed.xz+=vec2(gust*.12,cos(time*1.4+ph)*.07)*position.y*position.y*4.;
+  #endif`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')},'grass');
+  this.m=new T.InstancedMesh(q,m,n);this.m.frustumCulled=false;this.m.receiveShadow=true;S.add(this.m);this.m.setColorAt(0,C(0xffffff));Object.assign(this,{n,R:R0,ok,st:R0*2/Math.sqrt(n)*.86})}
  update(x,z){const s=this.st,ix=Math.round(x/s),iz=Math.round(z/s);if(ix===this.ix&&iz===this.iz)return;if(this.ix!==undefined&&Math.abs(ix-this.ix)+Math.abs(iz-this.iz)<3)return;this.ix=ix;this.iz=iz;const O=new T.Object3D(),q=Math.ceil(this.R/s),col=C(0);let k=0;
   for(let i=-q;i<=q&&k<this.n;i++)for(let j=-q;j<=q&&k<this.n;j++){const a=ix+i,b=iz+j,h=Math.sin(a*127.1+b*311.7)*43758.5,f=h-Math.floor(h),h2=Math.sin(a*269.5+b*183.3)*43758.5,f2=h2-Math.floor(h2),X=(a+f-.5)*s,Z=(b+f2-.5)*s,d=Math.hypot(X-x,Z-z);if(d>this.R)continue;const g=this.ok(X,Z);if(!g)continue;const e=Math.min(1,(this.R-d)/8);O.position.set(X,0,Z);O.rotation.set(0,f*6.3,0);O.scale.set(1.1*g.s,g.s*(.6+f2*.8)*e,1.1*g.s);O.updateMatrix();this.m.setMatrixAt(k,O.matrix);this.m.setColorAt(k,col.set(g.c).multiplyScalar(.8+f*.4));k++}
   this.m.count=k;this.m.instanceMatrix.needsUpdate=true;this.m.instanceColor.needsUpdate=true}}

@@ -1,6 +1,6 @@
 // People, animals, things to ride, and the walk-in rooms.
 import * as T from 'three';
-import{noHill,pavers}from './gfx.js';
+import{noHill,pavers,hook}from './gfx.js';
 const TAU=Math.PI*2,C=h=>new T.Color(h),lerp=(a,b,t)=>a+(b-a)*t;
 let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,pick=a=>a[rnd()*a.length|0];
 export const merge=gs=>{const P=[],N=[],K=[];for(const[g0,c]of gs){const g=g0.index?g0.toNonIndexed():g0,q=C(c);P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)K.push(q.r,q.g,q.b)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));return g};
@@ -9,23 +9,44 @@ const tube=(a,b,r)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone
 const vm=new T.MeshStandardMaterial({vertexColors:true,roughness:.82});
 
 // ---------- people ----------
-export function person(o={}){const s=o.scale||1,skin=o.skin||pick([0xd9ab88,0xc8926c,0xe3bb9b]),hair=o.hair||pick([0x2a1d14,0x15110e,0x5a3d25]),top=o.top||0xf4f4f1,leg=o.legs||0x1b1e25,g=new T.Group(),B=[];
- if(o.woman){B.push([new T.CylinderGeometry(.17,.33,.86,14).translate(0,.52,0),leg],[new T.CapsuleGeometry(.16,.34,5,12).scale(1.06,1,.74).translate(0,1.16,0),top],[sph(.122,0,1.685,-.04,1.04,1.12,1.04),o.scarf||0x7a4a6a])}
- else{B.push([new T.CapsuleGeometry(.165,.36,5,12).scale(1.12,1,.74).translate(0,1.16,0),o.jacket||top]);if(o.jacket)B.push([box(.12,.42,.03,0,1.2,.125),0xf4f4f1],[box(.045,.34,.03,0,1.2,.138),0x15161a],[new T.CylinderGeometry(.2,.21,.3,14).scale(1,1,.72).translate(0,.84,0),o.jacket]);
-  B.push([new T.SphereGeometry(.116,14,8,0,TAU,0,1.45).rotateX(-.35).translate(0,1.68,-.005),hair]);if(o.beard)B.push([sph(.085,0,1.555,.06,1,1.15,.75),o.beard]);
-  if(o.hat=='hat')B.push([cyl(.215,.215,.018,0,1.725,0,24),0x101114],[cyl(.105,.122,.13,0,1.795,0,20),0x101114]);else if(o.hat!='none')B.push([new T.SphereGeometry(.1,14,5,0,TAU,0,.62).rotateX(-.62).translate(0,1.722,-.018),o.kippah||0x14151a]);
-  if(!o.jacket)for(const q of[-1,1])B.push([box(.012,.26,.012,q*.13,.78,.09),0xf6f4ea])}
- B.push([sph(.108,0,1.64,0,.92,1.18,1),skin],[cap(.05,.08,0,1.5,0),skin],[sph(.012,-.038,1.665,.1),0x1a1410],[sph(.012,.038,1.665,.1),0x1a1410],[sph(.018,0,1.635,.108),skin]);
- const b=new T.Mesh(merge(B),vm);b.castShadow=true;g.add(b);const mk=(q,x,y)=>{const m=new T.Mesh(q,vm);m.position.set(x,y,0);m.castShadow=true;g.add(m);return m};
- const lg=o.woman?merge([[cap(.05,.2,0,-.72,0),skin],[new T.CapsuleGeometry(.05,.13,3,8).rotateX(Math.PI/2).translate(0,-.85,.05),0x1a1a1c]]):merge([[cap(.075,.68,0,-.42,0),leg],[new T.CapsuleGeometry(.05,.15,3,8).rotateX(Math.PI/2).translate(0,-.83,.05),0x0e0e10]]),ar=merge([[cap(.05,.46,0,-.25,0),o.jacket||top],[sph(.05,0,-.56,0),skin]]);
- g.u={legs:[mk(lg,-.09,.9),mk(lg,.09,.9)],arms:[mk(ar,-.215,1.4),mk(ar,.215,1.4)],t:rnd()*9,b};g.scale.setScalar(s);return g}
-export function pose(g,dt,sp=0,mode){const u=g.u;u.t+=dt*(sp>.1?1.6+sp*1.25:1);const w=sp>.1?Math.sin(u.t*3.1)*Math.min(.75,.28+sp*.085):0;
- if(mode=='ride'){u.legs[0].rotation.x=-1.15+Math.sin(u.t*4)*.3*(sp>.3);u.legs[1].rotation.x=-1.15-Math.sin(u.t*4)*.3*(sp>.3);u.arms[0].rotation.x=u.arms[1].rotation.x=-.95;return}
- if(mode=='straddle'){for(const i of[0,1]){u.legs[i].rotation.set(-.7,0,i?.5:-.5);u.arms[i].rotation.x=-.75}return}
- if(mode=='sit'){for(const i of[0,1]){u.legs[i].rotation.set(-1.45,0,0);u.arms[i].rotation.x=-.85+Math.sin(u.t*.9+i)*.05}g.rotation.x=Math.sin(u.t*1.5)*.05;return}
- if(mode=='swim'){for(const i of[0,1]){u.legs[i].rotation.set(Math.sin(u.t*7+i*3.14)*.35,0,0);u.arms[i].rotation.x=u.t*4.2+i*3.14}return}
- if(mode=='shoot'){u.arms[0].rotation.x=u.arms[1].rotation.x=-2.5;return}
- u.legs[0].rotation.set(w,0,0);u.legs[1].rotation.set(-w,0,0);u.arms[0].rotation.x=-w*.85;u.arms[1].rotation.x=w*.85;if(sp<=.1&&mode=='shuckle')g.rotation.x=.05+Math.sin(u.t*2.2)*.09}
+// Sculpted parts from people.json. Every vertex carries its part of the body: 0 top, 1 trousers, 2 skin, 3 hair, 4 eye, 5 iris, 6 lips, 7 shoe, 8 belt or tie, 9 shirt under a jacket, 10 button.
+let PB,LOD='';export const setLod=hi=>{LOD=hi?'':'_l'};export async function loadPeople(){const j=await(await fetch('people.json')).json(),b=(s,A)=>{const q=atob(s),u=new Uint8Array(q.length);for(let i=0;i<q.length;i++)u[i]=q.charCodeAt(i);return new A(u.buffer)};PB={};for(const k in j){const e=j[k];PB[k]={p:Float32Array.from(b(e.p,Int16Array),v=>v/4000),n:Float32Array.from(b(e.n,Int8Array),v=>v/127),i:b(e.i,Uint16Array),r:b(e.r,Uint8Array)}}}
+export const bodyM=(()=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.85});return hook(m,s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float rg;flat varying float vR;varying vec3 vO;').replace('#include <color_vertex>',`vColor=color;vR=rg;vO=position;
+  #ifdef USE_INSTANCING_COLOR
+  if(rg<.5)vColor.rgb*=instanceColor.rgb;
+  #endif`);
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nflat varying float vR;varying vec3 vO;\nbool is(float a){return abs(vR-a)<.45;}').replace('#include <color_fragment>',`#include <color_fragment>
+  if(is(0.)||is(9.)){float b=fract((vO.y-1.)/.088)-.5;if(vO.z>.05&&vO.y>1.&&vO.y<1.44&&length(vec2(vO.x-.004,b*.088))<.0052&&is(0.)&&diffuseColor.b>.3)diffuseColor.rgb*=.72;}
+  float weave=sin(vO.y*2600.)*sin((vO.x+vO.z)*2600.);bool sk=is(2.)||is(6.);if(!sk&&!is(4.)&&!is(5.))diffuseColor.rgb*=1.+weave*.035;if(is(3.))diffuseColor.rgb*=.8+.35*abs(sin(vO.x*900.+vO.y*340.));if(is(5.)){float d=length(vec2(abs(vO.x)-.031,vO.y-1.6562));if(d<.0026)diffuseColor.rgb*=.05;}`)
+ .replace('#include <roughnessmap_fragment>',`float roughnessFactor=sk?.52:is(3.)?.5:(is(4.)||is(5.))?.08:is(7.)?.32:.9;`)
+ .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  #if NUM_DIR_LIGHTS>0
+  if(sk){float w=dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(.34,.1,.06)*smoothstep(-.45,.15,w)*(1.-smoothstep(.15,.7,w))*.32;}
+  #endif`)},'body')})();
+const geoC=new Map();
+function piece(parts,pal,head=1){// parts: [name or geometry, region, matrix]
+ const P=[],N=[],K=[],G=[],I=[];const put=(p,n,idx,rg)=>{const o=P.length/3;for(const v of p)P.push(v);for(const v of n)N.push(v);for(let i=0;i<p.length/3;i++){const r=typeof rg=='number'?rg:rg[i],q=pal[r];K.push(q.r,q.g,q.b);G.push(r)}for(const v of idx)I.push(v+o)};
+ for(const[q,r]of parts){if(typeof q=='string'){const e=PB[q];let p=e.p;if(head!=1&&/^(head|beard|scarf)/.test(q)){p=p.slice();for(let i=0;i<p.length;i+=3){p[i]*=head;p[i+1]=1.5+(p[i+1]-1.5)*head;p[i+2]*=head}}put(p,e.n,e.i,r??e.r)}else{const g=q.index?q:q.clone();const p=g.attributes.position.array.slice();if(head!=1)for(let i=0;i<p.length;i+=3){p[i]*=head;p[i+1]=1.5+(p[i+1]-1.5)*head;p[i+2]*=head}put(p,g.attributes.normal.array,g.index?g.index.array:Array.from({length:p.length/3},(_,i)=>i),r)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));g.setAttribute('rg',new T.Float32BufferAttribute(G,1));g.setIndex(I);return g}
+const capG=l=>new T.SphereGeometry(1,l?14:24,l?4:8,0,TAU,0,.7).scale(.092,.1095,.1135).rotateX(-.42).translate(0,1.6875,-.018),hatG=()=>[new T.LatheGeometry([[0,1.838],[.05,1.842],[.078,1.846],[.09,1.838],[.0965,1.8],[.101,1.745],[.104,1.733],[.15,1.727],[.185,1.733],[.186,1.728],[.15,1.721],[.09,1.722]].map(q=>new T.Vector2(...q)),40).scale(.95,1,1.08).translate(0,0,-.012),new T.CylinderGeometry(.1035,.106,.026,40,1,true).scale(.95,1,1.08).translate(0,1.746,-.012)];
+export const palette=(o={})=>{const c=h=>C(h),top=o.jacket||o.top||0xf4f4f1;return[c(top),c(o.legs||0x1b1e25),c(o.skin||0xd9ab88),c(o.hair||0x2a1d14),c(0xece9e4),c(o.eye||0x4a3322),c(o.skin||0xd9ab88).lerp(c(0xa84a48),.42),c(0x0f0f11),c(o.jacket?0x15161b:0x17130f),c(0xf4f4f1),c(o.jacket?0x0a0a0c:0xe2e2dd)]};
+export function bodyParts(o,l=''){const pal=palette(o),hd=(o.scale||1)<.8?1.2:1,b=[];const n=q=>PB[q+l]?q+l:q;
+ if(o.woman)b.push([n('dress')],[n('headw')],[n('scarf'),11]);else{b.push([n(o.jacket?'jacket':'torso')],[n('head')]);if(o.beard)b.push([n(o.jacket?'beardl':'beard'),12]);if(o.hat=='hat'){const[a,q]=hatG();b.push([a,13],[q,14])}else if(o.hat!='none')b.push([capG(l),15]);if(!o.jacket)for(const q of[-1,1])for(const d of[0,.012])b.push([box(.005,.24,.005,q*.135+d,.83,.075-d),16])}
+ pal.push(C(o.scarf||0x7a4a6a),C(o.beard||0x3a2a1c),C(0x121316),C(0x050506),C(o.kippah||0x14151a),C(0xf4f1e6));
+ const lg=o.woman?{...pal}:pal,A=[...pal];return{pal,body:piece(b,pal,hd),thigh:piece([[n('thigh')]],pal),shin:piece([[n('shin')]],pal),uarm:piece([[n('uarm')]],pal),farm:piece([[n('farm')]],pal)}}
+export function person(o={}){o={...o,skin:o.skin||pick([0xd9ab88,0xc8926c,0xe3bb9b,0xcf9d78]),hair:o.hair||pick([0x2a1d14,0x15110e,0x5a3d25])};const key=JSON.stringify(o),q=geoC.get(key)||bodyParts(o,o.lod||LOD);geoC.set(key,q);const g=new T.Group(),M=(x,p,...at)=>{const m=new T.Mesh(x,bodyM);m.castShadow=m.receiveShadow=true;m.position.set(...at);p.add(m);return m};
+ const b=M(q.body,g,0,0,0),u=g.u={legs:[],knees:[],arms:[],elbows:[],t:rnd()*9,b};for(const s of[-1,1]){const h=o.woman?.8:1,t=M(q.thigh,g,s*.092,.925,0);u.legs.push(t);u.knees.push(M(q.shin,t,0,-.44,.004));const a=M(q.uarm,g,s*(o.woman?.168:o.jacket?.2:.19),1.415,-.01);if(o.jacket)a.scale.set(1.16,1,1.16);if(o.woman){a.scale.setScalar(.9);t.visible=true}u.arms.push(a);const e=M(q.farm,a,0,-.29,.003);if(s>0)e.scale.x=1;else e.scale.x=1;u.elbows.push(e);a.rotation.z=s*.07}
+ g.scale.setScalar(o.scale||1);return g}
+export function pose(g,dt,sp=0,mode){const u=g.u,[l,r]=u.legs,[kl,kr]=u.knees,[al,ar]=u.arms,[el,er]=u.elbows;u.t+=dt*(sp>.1?1:.9);u.ph=(u.ph||0)+dt*(sp>.1?2.6+sp*1.55:0);
+ const set=(a,b,c,d,e,f,h,i)=>{l.rotation.set(a,0,0);r.rotation.set(b,0,0);kl.rotation.x=c;kr.rotation.x=d;al.rotation.set(e,0,-.07);ar.rotation.set(f,0,.07);el.rotation.x=h;er.rotation.x=i};u.b.rotation.x=0;u.b.position.y=0;
+ if(mode=='ride'){const p=u.t*(sp>.3?4:0),a=Math.sin(p),b=Math.cos(p);set(-1.15+a*.3,-1.15-a*.3,1.25+b*.3,1.25-b*.3,-.95,-.95,-.35,-.35);u.b.rotation.x=.16;return}
+ if(mode=='straddle'){for(const i of[0,1]){u.legs[i].rotation.set(-.75,0,i?.5:-.5);u.knees[i].rotation.x=.95;u.arms[i].rotation.set(-.6,0,i?.1:-.1);u.elbows[i].rotation.x=-.8}return}
+ if(mode=='sit'){const w=Math.sin(u.t*.9);set(-1.5,-1.46,1.5,1.46,-.62+w*.04,-.55-w*.05,-1.05,-1.15+w*.06);g.rotation.x=.04+Math.sin(u.t*1.5)*.05;return}
+ if(mode=='swim'){const k=Math.sin(u.t*7)*.35;set(k,-k,.15,.15,u.t*4.2,u.t*4.2+3.14,-.15,-.15);return}
+ if(mode=='shoot'){set(-.1,-.1,.15,.15,-2.35,-2.35,-.55,-.55);return}
+ if(sp>.1){const A=Math.min(.78,.3+sp*.085),run=clamp01((sp-3)/2),s=Math.sin(u.ph),c=Math.cos(u.ph);set(-s*A-.06,s*A-.06,.08+Math.max(0,c)*A*(1.2+run*.9),.08+Math.max(0,-c)*A*(1.2+run*.9),s*A*.85,-s*A*.85,-.25-run*1.05-Math.max(0,-s)*.35,-.25-run*1.05-Math.max(0,s)*.35);u.b.rotation.x=.02+run*.07;u.b.position.y=0;return}
+ const w=Math.sin(u.t*1.4);set(-.02,.03,.03,.05,.04+w*.015,.02-w*.015,-.18,-.22);u.b.position.y=w*.0025;if(mode=='shuckle')g.rotation.x=.05+Math.sin(u.t*2.2)*.09}
+const clamp01=v=>Math.min(1,Math.max(0,v));
 
 // ---------- animals and rides ----------
 function quad({body,belly=body,leg=body,h=1,len=1.5,r=.36,ears=.12,mane,spots,horns,neck=.55,up=.5,muzzle=0x5a4a40,udder}){const g=new T.Group(),B=[],y=h;B.push([new T.CapsuleGeometry(r,len-r,8,18).rotateX(Math.PI/2).scale(.88,1,1).translate(0,y,0),body]);
@@ -68,25 +89,43 @@ export class Room{
   for(const[a,c]of g)this.p(a.rotateY(r).translate(x,0,z),c);const s=Math.abs(Math.sin(r))>.5;this.solid(x,z,s?D:w,s?w:D)}
  sign(t,x,y,z,r=0,w=2.2,bg,fg){const m=new T.Mesh(new T.PlaneGeometry(w,w/4),N(0xffffff,{map:labelT(t,bg,fg),roughness:.6}));m.position.set(x,y,z);m.rotation.y=r;this.S.add(m);return m}
  door(label,x,z,r,to){const g=merge([[box(1.15,2.25,.1,0,1.12,0),0x6b4a2c],[box(1.35,.12,.16,0,2.3,0),0x4a321c],[box(.12,2.3,.16,-.62,1.15,0),0x4a321c],[box(.12,2.3,.16,.62,1.15,0),0x4a321c],[sph(.045,.42,1.05,.08),0xc9a84c]]).rotateY(r).translate(x,0,z);const q=g.index?g.toNonIndexed():g;const m=new T.Mesh(q,nv);this.S.add(m);this.sign(label,x+Math.sin(r)*.09,2.72,z+Math.cos(r)*.09,r,1.9);this.spots.push({x:x+Math.sin(r)*.7,z:z+Math.cos(r)*.7,r:1.25,label:to?'Go to '+label:'Go outside',to:to||'out'})}
- npc(o){const g=person(o.look);g.traverse(m=>{if(m.isMesh)m.material=nv});g.position.set(o.x,o.sit?(-.42):0,o.z);g.rotation.y=o.r||0;this.S.add(g);g.o=o;this.folk.push(g);if(o.label)this.spots.push({x:o.x,z:o.z,r:1.7,label:'Talk to '+o.label,npc:o,g});if(!o.sit)this.solid(o.x,o.z,.5,.5);return g}
- done(){const m=new T.Mesh(merge(this.parts),nv);m.castShadow=m.receiveShadow=true;this.S.add(m);this.parts=[];return this}
+ npc(o){const g=person(o.look);g.position.set(o.x,o.sit?(-.42):0,o.z);g.rotation.y=o.r||0;this.S.add(g);g.o=o;this.folk.push(g);if(o.label)this.spots.push({x:o.x,z:o.z,r:1.7,label:'Talk to '+o.label,npc:o,g});if(!o.sit)this.solid(o.x,o.z,.5,.5);return g}
+ done(){if(this.still){const q=new T.Mesh(bake(this.still),bodyM);q.castShadow=q.receiveShadow=true;q.frustumCulled=false;this.S.add(q);this.still=null}const m=new T.Mesh(merge(this.parts),nv);m.castShadow=m.receiveShadow=true;this.S.add(m);this.parts=[];return this}
 }
 const boch=(o={})=>({top:pick([0xf4f4f1,0xf4f4f1,0xdfe7f0,0xb8c8da]),legs:pick([0x1b1e25,0x23283a,0x4a4638]),hat:'kippah',...o});
-const seated=(R,x,z,r,o)=>R.npc({x,z,r,sit:1,look:boch(o)});
+const SHIRT=[0xf4f4f1,0xf4f4f1,0xa9bcd4,0x5f6670,0x22252c,0x8fa6c4,0xdfe7f0,0x3a4a3e];
+const seated=(R,x,z,r,o)=>{o=boch({top:pick(SHIRT),beard:rnd()<.22?pick([0x2a1d14,0x3a2a1c]):0,...o});if(rnd()<.2)return R.npc({x,z,r,sit:1,look:o});const g=person({...o,lod:'_l'});g.position.set(x,-.42,z);g.rotation.y=r;g.u.t=rnd()*9;pose(g,0,0,'sit');g.updateMatrixWorld(true);(R.still??=[]).push(g)};
+const bake=L=>{const P=[],N=[],K=[],G=[],v=new T.Vector3(),nm=new T.Matrix3();for(const g of L)g.traverse(m=>{if(!m.isMesh)return;const a=m.geometry.attributes,ix=m.geometry.index.array;nm.getNormalMatrix(m.matrixWorld);for(const i of ix){v.fromBufferAttribute(a.position,i).applyMatrix4(m.matrixWorld);P.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);K.push(a.color.getX(i),a.color.getY(i),a.color.getZ(i));G.push(a.rg.getX(i))}});const g=new T.BufferGeometry();for(const[n,q,k]of[['position',P,3],['normal',N,3],['color',K,3],['rg',G,1]])g.setAttribute(n,new T.Float32BufferAttribute(q,k));return g};
 export const LOOK={rebbe:{jacket:0x14161c,beard:0x4a3a2c,hat:'hat'},rosh:{jacket:0x101218,beard:0xc9c6be,hat:'hat',hair:0xb9b6ae},boch,woman:(t,s)=>({woman:1,top:t,scarf:s,legs:0x2a2c3a}),child:{scale:.72,top:0xe05a30,legs:0x2f4a78},cook:{top:0xfafafa,legs:0x3a3a40,beard:0x2a1d14}};
 // L supplies handlers for what each spot does
 export const ROOMS={
- bm:L=>{const R=new Room({w:24,d:16,h:4.6,floor:'tile',wall:0xeee3c8});R.windows('e',5,1.3,2);R.windows('w',5,1.3,2);
-  for(const z of[-3.4,-.6,2.2])for(const x of[-7.2,-2.4,2.4,7.2]){R.table(x,z,3.4,1.1);for(const q of[-1,0,1]){R.sefer(x+q*1.05,.81,z+.24,1,0);R.sefer(x+q*1.05+.2,.81,z-.26,1,Math.PI);for(const s of[-1,1]){const X=x+q*1.05,Z=z+s*.92;R.chair(X,Z,s>0?Math.PI:0);if(rnd()<.42)seated(R,X,Z-s*.03,s>0?Math.PI:0)}}}
-  for(const x of[-9.6,-6.4,6.4,9.6])R.shelf(x,-7.75,3,0,{h:3});R.p(box(3.4,3.2,.5,0,1.6,-7.7),0x6b4a2c);R.p(box(1.7,2.3,.08,0,1.5,-7.42),0x5a1626);R.p(box(1.7,.3,.1,0,2.72,-7.4),0xc9a84c);R.p(box(4.2,.16,1.4,0,.08,-7.1),0x8a7a64);R.solid(0,-7.4,4.2,1.1);R.sign('דע לפני מי אתה עומד',0,3.65,-7.4,0,3.2,'#5a1626','#e9cf86');
-  R.table(0,-5.4,.8,.6,{y:1.12,c:0x5a3a20});R.sefer(0,1.17,-5.4);
-  R.door('Library',-11.93,4.6,Math.PI/2,'library');R.door('Shul',11.93,4.6,-Math.PI/2,'shul');R.door('Shabbos Hall',-9.4,7.93,Math.PI,'hall');R.door('Outside',0,7.93,Math.PI);
-  R.sign('Quest Board',6,1.9,7.93,Math.PI,2.6,'#7a5230','#ffe9b0');R.spots.push({x:6,z:7,r:1.6,label:'Read the quest board',fn:L.quests});
-  R.table(-4.8,5.6,1.5,.9);R.sefer(-5,.81,5.6);R.sefer(-4.5,.81,5.6);R.npc({x:-4.8,z:4.6,r:0,label:'Rabbi Yochai',look:{jacket:0x1c2434,beard:0x6a6258,hat:'hat'},fn:L.yochai});
-  R.npc({x:1.6,z:-5.3,r:.2,label:'Rosh Yeshiva',look:LOOK.rosh,lines:['Welcome to the Beis Midrash of Shaalvim!','Torah is our life. One more minute is always worth it.','Consistency beats brilliance. Come back every single day.']});
-  R.npc({x:-9.6,z:-5.8,r:.6,label:'Rebbe',look:LOOK.rebbe,lines:['Shalom! Sit down and open your Gemara.','Shiur is at 8:30 every morning. Don’t be the one who walks in at 8:32.','Every moment of learning is eternal.']});
-  R.npc({x:4.8,z:4.6,r:2.6,label:'Your chavrusa',look:boch({top:0xb8c8da}),lines:['Nu, let’s learn together!','I’ve been thinking about this Tosafos all morning.','Shall we start from the beginning?'],after:L.books});
-  R.start={x:0,z:6.4,h:Math.PI};return R.done()},
+ bm:L=>{// after the photo on the yeshiva's site: oak tables with walls of sefarim, cream chairs, a panelled wooden aron, marble wainscot, columns and square ceiling lights
+  const R=new Room({w:30,d:21,h:4.4,floor:'tile',wall:0xf4f0e6}),oak=0xb98548,oak2=0xc99a5c,red=0x6e2f1e,marb=[0xd2b698,0xcdb090,0xd8bfa2];
+  const wains=(x,z,l,r)=>{for(let q=-l/2;q<l/2-.01;q+=1.2)R.p(box(1.18,1.2,.05,q+.6,.62,0).rotateY(r).translate(x,0,z),pick(marb));R.p(box(l,.12,.07,0,1.28,0).rotateY(r).translate(x,0,z),0x8a4a38);R.p(box(l,.1,.08,0,.05,0).rotateY(r).translate(x,0,z),0x8a4a38)};wains(0,-10.47,30,0);wains(0,10.47,30,0);wains(-14.97,0,21,Math.PI/2);wains(14.97,0,21,Math.PI/2);
+  R.windows('e',5,1.55,1.9);R.windows('w',5,1.55,1.9);for(const s of[-1,1])for(let i=0;i<5;i++){const z=(i+.5)/5*21-10.5;for(const e of[-1,1])for(let k=0;k<5;k++)R.p(cyl(.055,.07,2.5,s*14.86,2.6,z+e*(.72+k*.085),8),k%2?0x9a7a56:0x8a6a48);R.p(box(.06,.06,2.6,s*14.86,3.86,z),0x5a4a3a)}
+  for(const x of[-5.2,5.2])for(const z of[-5.6,3.4]){R.p(box(.62,4.4,.62,x,2.2,z),0xf6f3ec);R.p(box(.7,1.2,.7,x,.6,z),marb[0]);R.p(box(.72,.12,.72,x,1.26,z),0x8a4a38);R.solid(x,z,.8,.8)}
+  // the aron: carved panels, columns and a glass-fronted case behind the doors
+  R.p(box(6.2,4,.55,0,2,-10.2),red);for(const x of[-2.55,2.55]){for(const y of[1,2.35,3.4]){R.p(box(.95,y>3?.55:1.1,.1,x,y,-9.9),0x8a4228);R.p(box(.72,y>3?.36:.86,.12,x,y,-9.88),0x7a3622)}}for(const x of[-1.75,1.75]){R.p(cyl(.16,.19,3.1,x,1.75,-9.75,16),0x5e2416);R.p(box(.5,.2,.5,x,3.4,-9.75),0xb98a3a);R.p(box(.5,.24,.5,x,.15,-9.75),0x5e2416)}
+  R.p(box(2.9,.5,.3,0,3.75,-9.85),0x5e2416);R.p(new T.CylinderGeometry(1.45,1.45,.2,32,1,false,0,Math.PI).rotateX(Math.PI/2).rotateZ(Math.PI/2).translate(0,3.3,-9.82),0x6a2c1c);R.p(box(2.5,2.5,.12,0,1.75,-9.86),0x2a1a14);for(const s of[-1,1]){R.p(box(1.16,2.4,.08,s*.6,1.75,-9.78),0x7a3622);for(let i=0;i<4;i++)for(let j=0;j<3;j++)R.p(box(.26,.42,.03,s*.6+(j-1)*.33,.95+i*.53,-9.73),i==1||i==2?0xe9dcc0:0x9a5a34)}R.p(box(7,.18,1.9,0,.09,-9.3),0xb8a27e);R.p(box(6.4,.18,1.3,0,.27,-9.6),0xa8926e);R.solid(0,-9.6,7,2);
+  R.sign('דע לפני מי אתה עומד',0,4.12,-9.55,0,2.7,'#5e2416','#e9cf86');R.sign('ותן חלקנו בתורתך',-8.6,3.1,-10.42,0,2.6,'#d9d6cc','#5a5648');
+  // the amud, the bimah, and tall oak book ladders by the walls
+  R.p(box(.9,1.15,.55,1.9,.58,-8),red);R.p(box(1,.06,.65,0,0,0).rotateX(.35).translate(1.9,1.2,-8),0x5e2416);R.solid(1.9,-8,1,.7);
+  R.p(box(3.6,.3,3,0,.15,-3),0x8a5a34);for(const s of[-1,1]){R.p(box(.1,.95,3,s*1.75,.78,-3),red);for(let i=0;i<4;i++)R.p(box(.12,.6,.5,s*1.76,.78,-4.1+i*.73),0x8a4228)}R.p(box(3.6,.95,.1,0,.78,-4.45),red);R.p(box(1.9,.1,1.2,0,1.25,-3),red);R.p(box(1.7,.95,1,0,.75,-3),0x7a3622);R.p(box(1.95,.02,1.25,0,1.31,-3),0x1f2f6a);R.sefer(0,1.35,-3);R.solid(0,-3,3.8,3.2);
+  const lad=(x,z,r)=>{for(const s of[-1,1])R.p(box(.06,2.3,.07,s*.42,1.15,0).rotateY(r).translate(x,0,z),oak2);for(let i=0;i<5;i++){R.p(box(.86,.04,.3,0,.3+i*.46,.05).rotateY(r).translate(x,0,z),oak2);let q=-.38;while(q<.34){const b=.04+rnd()*.03;R.p(box(b*.92,.3,.21,q+b/2,.48+i*.46,.05).rotateY(r).translate(x,0,z),pick(BC));q+=b}}R.solid(x,z,Math.abs(Math.cos(r))>.5?.95:.45,Math.abs(Math.cos(r))>.5?.45:.95)};
+  for(const x of[-12.6,-11.5,-6.4,-5.3,5.3,6.4,11.5,12.6])R.shelf(x,-10.2,1.05,0,{h:2.7,c:oak});for(const z of[-8.2,-7.1])for(const s of[-1,1])lad(s*14.6,z,-s*Math.PI/2);
+  // cream plastic chair with metal legs
+  const chair=(x,z,r)=>{const c=0xd9c290;R.p(merge([[box(.42,.045,.42,0,.46,0),c],[box(.4,.4,.045,0,.78,-.21),c],...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[box(.025,.46,.025,a*.18,.23,b*.18),0x8a8d90])]).rotateY(r).translate(x,0,z),c)};
+  const cols=[-10.6,0,10.6];for(const x of cols)for(const z of[-6.6,-3.9,-1.2,1.5,4.2]){if(x==0&&z<1)continue;const w=6.2;R.table(x,z,w,1.15,{c:oak,y:.76});
+   for(let q=-w/2+.15;q<w/2-.4;){const n=.5+rnd()*.75,set=pick(BC),mix=rnd()<.4,hh=.27+rnd()*.06;if(rnd()<.18){q+=.35;continue}for(let u=0;u<n&&q+u<w/2-.1;){const b=.045+rnd()*.022;R.p(box(b*.93,mix?.22+rnd()*.1:hh,.2,x+q+u+b/2,.79+(mix?.15:hh/2),z),mix?pick(BC):set);if(!mix)R.p(box(b*.95,.02,.202,x+q+u+b/2,.79+hh*.8,z),0xb99a4a);u+=b}for(const e of[0,n])R.p(box(.03,.2,.24,x+q+e,.89,z),oak2);q+=n+.12}
+   for(let i=0;i<6;i++)for(const s of[-1,1]){const X=x-w/2+.55+i*1.02,Z=z+s*.93;chair(X,Z,s>0?Math.PI:0);if(rnd()<.8)R.sefer(X,.805,z+s*.36,1,s>0?0:Math.PI);if(rnd()<.16)R.p(cyl(.032,.032,.2,X+.33,.88,z+s*.42),pick([0x2f7ac0,0xd9d9d9,0x3a9a50]));if(rnd()<(LOD?.4:.62))seated(R,X,Z-s*.02,s>0?Math.PI:0)}}
+  for(const[x,z]of[[-4.1,6.9],[4.1,6.9],[-4,-6.8]]){R.p(box(.5,.05,.4,0,0,0).rotateX(.3).translate(x,1.12,z),oak2);R.p(box(.07,1.05,.07,x,.55,z),oak2);R.p(box(.45,.05,.4,x,.03,z),oak2);R.solid(x,z,.5,.4)}
+  R.door('Library',-14.92,7.4,Math.PI/2,'library');R.door('Shul',14.92,7.4,-Math.PI/2,'shul');R.door('Shabbos Hall',-9.4,10.42,Math.PI,'hall');R.door('Outside',0,10.42,Math.PI);
+  R.sign('Quest Board',6,1.95,10.38,Math.PI,2.6,'#7a5230','#ffe9b0');R.spots.push({x:6,z:9.4,r:1.6,label:'Read the quest board',fn:L.quests});
+  R.table(-5,7.6,1.5,.9,{c:oak});R.sefer(-5.2,.81,7.6);R.sefer(-4.7,.81,7.6);R.npc({x:-5,z:6.7,r:0,label:'Rabbi Yochai',look:{jacket:0x1c2434,beard:0x6a6258,hat:'hat'},fn:L.yochai});
+  R.npc({x:-1.9,z:-7.6,r:.2,label:'Rosh Yeshiva',look:LOOK.rosh,lines:['Welcome to the Beis Midrash of Shaalvim!','Torah is our life. One more minute is always worth it.','Consistency beats brilliance. Come back every single day.']});
+  R.npc({x:-4.4,z:-8.2,r:.6,label:'Rebbe',look:LOOK.rebbe,lines:['Shalom! Sit down and open your Gemara.','Iyun seder runs until 12:30, and then shiur. Don’t be the one who walks in late.','Every moment of learning is eternal.']});
+  R.npc({x:4.6,z:7.6,r:2.6,label:'Your chavrusa',look:boch({top:0xb8c8da}),lines:['Nu, let’s learn together!','I’ve been thinking about this Tosafos all morning.','Shall we start from the beginning?'],after:L.books});
+  R.start={x:0,z:9.4,h:Math.PI};return R.done()},
  library:L=>{const R=new Room({w:15,d:11,h:3.8,floor:'wood',wall:0xe6d8b8});for(const x of[-5.6,-1.9,1.9,5.6])R.shelf(x,-5.25,3.4,0,{h:3});for(const z of[-3,.6,3.6]){R.shelf(-7.25,z,3,Math.PI/2,{h:3})}for(const x of[-3.4,.2])for(const s of[0,1])R.shelf(x,-2.4+s*.36,3,s?0:Math.PI,{h:2.1});
   for(const x of[-2.8,2.6]){R.table(x,1.8,2.4,1.1);R.sefer(x-.5,.81,1.8);R.sefer(x+.5,.81,1.8,0,.3);for(const s of[-1,1])R.chair(x,1.8+s*.95,s>0?Math.PI:0);R.spots.push({x,z:1.8,r:1.7,label:'Open a sefer',fn:L.books})}seated(R,2.6,.88,0);
   R.table(5.4,-.6,1.8,.7,{y:1.02});R.npc({x:5.4,z:-1.5,r:0,label:'Librarian',look:{top:0x4a5a70,beard:0x3a2c20},lines:['Every sefer here is waiting to be learned.','Please return the Rashba to the Rashba shelf. Not the Ritva shelf. The Rashba shelf.','Gemara, Tanach, Mishna: take a seat at one of the tables.']});R.windows('e',3);R.door('Beis Midrash',0,5.43,Math.PI,'bm');R.start={x:0,z:3.9,h:Math.PI};return R.done()},
