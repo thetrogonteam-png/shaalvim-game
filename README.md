@@ -1,0 +1,24 @@
+# Erev Shabbos in Shaalvim
+
+A 3D driving game set in Shaalvim and Nof Ayalon. It is a plain static site: there is nothing to build or install.
+
+## Files
+
+- `index.html`: the page, menus and controls
+- `game.js`: driving, errands, buildings, roads
+- `gfx.js`: textures, trees, vehicles, people, terrain
+- `data.js`: streets, buildings and land cover
+- `dem.json`: terrain heights
+- `trees.json`: tree models
+- `tex/`: texture images
+
+## Run it on a computer
+
+Opening `index.html` by double-clicking will not work, because the game loads its files over the web. From this folder run `python3 -m http.server` and open http://localhost:8000.
+
+## Credits
+
+- Streets and buildings: (c) OpenStreetMap contributors, ODbL. https://www.openstreetmap.org/copyright
+- Terrain: traced from OpenTopoMap contours, CC-BY-SA 3.0; heights from SRTM and Sonny. https://opentopomap.org
+- Leaf, bark and soil textures and tree generator: EZ-Tree by Daniel Greenheck, MIT (see `LICENSE-ez-tree.txt`)
+- 3D engine: three.js, MIT, loaded from jsDelivr

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Erev Shabbos in Shaalvim</title>
+<meta name="claude:search" content="A 3D driving game set in Shaalvim and Nof Ayalon, Israel, with real street layout and building outlines traced from OpenStreetMap. Drive a white van around the yeshiva, finish eight Friday errands before candle lighting, or roam freely and fly. Works with a thumb stick on phones and arrow keys on computers.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{--sign:#0b4ea2;--ink:#fff;--sun:#ffc64a;--glass:rgba(16,26,40,.66)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8db7dc;color:var(--ink);color-scheme:dark;font:16px/1.4 Rubik,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}#view{position:fixed;inset:0;width:100%;height:100%}
+button{font:500 15px Rubik,system-ui,sans-serif;color:#fff;background:var(--glass);border:0;border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun)}
+[hidden]{display:none!important}
+#hud>*{position:fixed}
+#street{top:12px;left:12px;background:var(--sign);border:2px solid #fff;border-radius:8px;padding:5px 12px;min-width:120px;text-align:center;line-height:1.15}
+#street b{display:block;font-weight:700;font-size:19px}#street span{font-size:13px}
+#task{top:80px;left:12px;max-width:min(300px,calc(100vw - 150px));background:var(--glass);border-radius:12px;padding:9px 12px;font-size:15px}
+#task small{display:block;font-size:13px;color:var(--sun);font-weight:500}
+#clock{top:12px;right:12px;background:var(--glass);border-radius:12px;padding:5px 12px;font-weight:700;font-size:20px;text-align:right;line-height:1.15;font-variant-numeric:tabular-nums}
+#clock span{display:block;font-size:13px;font-weight:400}
+#map{top:70px;right:12px;width:116px;height:116px;border-radius:50%;border:3px solid #fff;padding:0;overflow:hidden;background:#cfd8b6}
+#map canvas{width:100%;height:100%}
+#map.big{inset:60px 10px auto 10px;width:auto;height:min(62vh,calc((100vw - 20px)*.62));border-radius:14px;z-index:5}
+#tools{right:12px;top:196px;display:grid;gap:8px}
+#tools button{padding:0 8px;font-size:14px}
+#stick{left:18px;bottom:26px;width:138px;height:138px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55)}
+#nub{position:absolute;left:39px;top:39px;width:56px;height:56px;border-radius:50%;background:#fff;opacity:.9}
+#pedals{right:14px;bottom:26px;display:flex;gap:10px}
+#pedals button{width:74px;height:74px;border-radius:50%}
+#speed{bottom:18px;left:50%;transform:translateX(-50%);font-weight:800;font-size:26px;text-shadow:0 1px 6px #0009;text-align:center;line-height:1}
+#speed small{display:block;font-size:13px;font-weight:500}
+#toast{top:176px;left:12px;background:var(--sign);border:2px solid #fff;border-radius:12px;padding:10px 18px;text-align:center;font-weight:500;width:max-content;max-width:min(330px,calc(100vw - 112px));opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#day{left:12px;top:84px;width:150px;height:44px;accent-color:var(--sun)}
+.card{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:20px 20px 34px;background:linear-gradient(#0d244400 25%,#0d2444e6 78%);z-index:10;overflow:auto}
+.sign{background:var(--sign);border:4px solid #fff;border-radius:14px;padding:12px 24px 14px;box-shadow:0 8px 30px #0006}
+.sign h1{margin:0;font-weight:800;font-size:clamp(27px,8vw,46px);line-height:1.08}
+.sign p{margin:0 0 4px;font-weight:700;font-size:clamp(23px,6.4vw,36px);line-height:1.1}
+.card>p{max-width:430px;margin:14px 0}
+.card .go{background:var(--sun);color:#2a1c00;font-weight:700;font-size:18px;min-height:54px;padding:0 26px;border-radius:27px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.fine{font-size:13px;opacity:.9}.fine a{color:#fff}
+@media(hover:hover) and (pointer:fine){#stick,#pedals{display:none}}
+@media(max-height:480px){#task{top:72px}#map{width:92px;height:92px}#tools{top:12px;right:140px;grid-auto-flow:column}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="view" aria-label="3D view of Shaalvim and Nof Ayalon"></canvas>
+<div id="hud" hidden>
+ <div id="street"><b lang="he" dir="rtl"></b><span></span></div>
+ <div id="task" role="status"><small></small><span></span></div>
+ <div id="clock"><b></b><span></span></div>
+ <button id="map" aria-label="Enlarge map"><canvas></canvas></button>
+ <div id="tools"><button id="bView">View</button><button id="bFly">Fly</button><button id="bSnd">Sound</button><button id="bFix">Unstick</button></div>
+ <input id="day" type="range" min="0" max="100" value="20" aria-label="Time of day" hidden>
+ <div id="speed"><span>0</span><small>km/h</small></div>
+ <div id="stick"><div id="nub"></div></div>
+ <div id="pedals"><button id="bHonk">Honk</button><button id="bBrake">Brake</button></div>
+ <div id="toast" role="status"></div>
+</div>
+<div class="card" id="start">
+ <div class="sign"><p lang="he" dir="rtl">שעלבים · נוף איילון</p><h1>Shaalvim &amp; Nof Ayalon</h1></div>
+ <p id="intro">It’s Friday afternoon and you have the yeshiva van. Eight errands stand between you and Shabbos.</p>
+ <div class="row" id="play" hidden><button class="go" id="goE">Start the errands</button><button class="go" id="goF" style="background:#fff;color:#0b2b55">Just drive</button></div>
+ <p class="fine" id="how">Loading the town…</p>
+ <button id="bGfx">Graphics</button>
+ <p class="fine">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Terrain from <a href="https://opentopomap.org">OpenTopoMap</a> contours (CC-BY-SA; SRTM, Sonny). Leaf, bark and soil textures from EZ-Tree (MIT). The yeshiva, campus and Nof Ayalon are modelled from aerial photos. Building heights and windows are estimates; people and errands are made up.</p>
+</div>
+<div class="card" id="end" hidden><div class="sign"><p lang="he" dir="rtl">שבת שלום</p><h1 id="endT"></h1></div><p id="endP"></p><div class="row"><button class="go" id="again">Run it again</button><button class="go" id="roam" style="background:#fff;color:#0b2b55">Keep driving</button></div></div>
+<script src="data.js"></script>
+<script type="module" src="game.js"></script>
+<script>addEventListener('error',e=>{if(!window.READY)document.getElementById('how').textContent='The game could not load. Check your connection and reopen the page.'},true)</script>
+</body></html>
