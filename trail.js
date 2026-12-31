@@ -1,7 +1,9 @@
 // The walk from the dorm parking lot to the Makolet, rebuilt from photos taken along the way.
 import * as T from 'three';
 export const ROCKS=[];
-import{hill,pavedMat,groundMat,noHill}from './gfx.js';
+import{hill as H0,pavedMat,groundMat,noHill}from './gfx.js';
+import{W as WX,V as VX,wl,turn}from './warp.js';
+const hill=(x,z)=>{const q=WX(x,z);return H0(q[0],q[1])};
 const TAU=Math.PI*2,PI=Math.PI,lerp=(a,b,t)=>a+(b-a)*t,M=window.MAP,PL=M.places;
 let sd=4177;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const inP=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!=(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
@@ -28,16 +30,16 @@ const cen=p=>[0,1].map(k=>p.reduce((a,q)=>a+q[k],0)/p.length);
  const P=PL.paths,a=P.find(p=>Math.hypot(p.at(-1)[0]+229.4,p.at(-1)[1]+43.3)<1),b=P.find(p=>Math.hypot(p[0][0]+249.7,p[0][1]+37)<1);a.pop();b.splice(0,3,[-204.4,-58.5])}
 const RB=[[TR,1.05],[B1,.8],[B2,.8],[B3,.7],[B4,.9],[NS,1.1],[SS,1.1]],FL=[TURF,YARD,GAZ,APR,LOT,APRON,FORE,PLT,BAY,YLOT,CORN];
 const strip=(p,w)=>p.slice(1).map((b,i)=>{const a=p[i],q=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=(b[1]-a[1])/q,z=-(b[0]-a[0])/q,u=(b[0]-a[0])/q,v=(b[1]-a[1])/q;return[[a[0]+x*w-u,a[1]+z*w-v],[b[0]+x*w+u,b[1]+z*w+v],[b[0]-x*w+u,b[1]-z*w+v],[a[0]-x*w-u,a[1]-z*w-v]]});
-export const zones=[...strip(TR,5.6),...strip(LN,6.4),...strip(B2,2.6),...strip(B4,2.2),...strip(B1,2),...strip(HV,3.4),HOUSE,...FL,LAWN,AGAV,MOUND,APRON,[[-136,-86],[-141.6,-96],[-150,-92],[-146,-84]]];
-export const own=(x,z)=>x<-98&&x>-285&&z>-128&&z<-12&&zones.some(p=>inP(x,z,p));
+const zones=[...strip(TR,5.6),...strip(LN,6.4),...strip(B2,2.6),...strip(B4,2.2),...strip(B1,2),...strip(HV,3.4),HOUSE,...FL,LAWN,AGAV,MOUND,APRON,[[-136,-86],[-141.6,-96],[-150,-92],[-146,-84]]];
+const own=(x,z)=>x<-98&&x>-285&&z>-128&&z<-12&&zones.some(p=>inP(x,z,p));
 const paved=(x,z)=>FL.some(p=>inP(x,z,p))||RB.some(([p,w])=>p.some((a,i)=>i&&sD(x,z,p[i-1],a)<w+.12))||LN.some((a,i)=>i&&sD(x,z,LN[i-1],a)<2.7)||HV.some((a,i)=>i&&sD(x,z,HV[i-1],a)<2.2);
 // grass beside the path; undefined means "not ours"
-export const grass=(x,z)=>{if(!own(x,z))return;if(paved(x,z)||inP(x,z,HOUSE))return null;return{s:inP(x,z,LAWN)?.34:.5,c:0x7f9650}};
+const grass=(x,z)=>{if(!own(x,z))return;if(paved(x,z)||inP(x,z,HOUSE))return null;return{s:inP(x,z,LAWN)?.34:.5,c:0x7f9650}};
 const cc=[0xf2f2f0,0xb9bec3,0x2458a8,0x8f2a34,0x33383e];
-export const CARS=[[-107.2,-103.2,-.15,'suv',0xc4c8cc],[-109.7,-105.8,-.12,'suv',0x2458a8],[-122.4,-105.4,1.2,'sedan',0xb9bec3],[-121.2,-94.6,2.6,'sedan',0xf0eee6],[-186.6,-66.2,.5,'sedan',0x9aa0a6],[-191.6,-64,.5,'suv',0xf2f2f0],[-208.2,-58.6,1.15,'hatch',0x9a2632],[-209.8,-61.4+2.2-3.6+2,1.15,'sedan',0xf2f2f0],[-262.6,-16.9,.1,'suv',0xf2f2f0],[-265.7,-16.5,.1,'suv',0xf4f4f2],[-282,-17.2,1.57,'van',0xf2f2f0],[-288.8,-17.2,1.57,'sedan',0x9a2a26]].filter((c,i)=>i!=7).map(([x,z,r,k,c])=>({x,z,r,k,c}));
+const CARS=[[-107.2,-103.2,-.15,'suv',0xc4c8cc],[-109.7,-105.8,-.12,'suv',0x2458a8],[-122.4,-105.4,1.2,'sedan',0xb9bec3],[-121.2,-94.6,2.6,'sedan',0xf0eee6],[-186.6,-66.2,.5,'sedan',0x9aa0a6],[-191.6,-64,.5,'suv',0xf2f2f0],[-208.2,-58.6,1.15,'hatch',0x9a2632],[-209.8,-61.4+2.2-3.6+2,1.15,'sedan',0xf2f2f0],[-262.6,-16.9,.1,'suv',0xf2f2f0],[-265.7,-16.5,.1,'suv',0xf4f4f2],[-282,-17.2,1.57,'van',0xf2f2f0],[-288.8,-17.2,1.57,'sedan',0x9a2a26]].filter((c,i)=>i!=7).map(([x,z,r,k,c])=>({x,z,r,k,c}));
 // things you can knock over
 const li=(s,o)=>[...l(s,o),l.h(s)-PI/2];
-export const PROPS=[['bin',...li(47.4,4.6)],['bin',...li(49.3,4.6)],['bin',-257.6,-55.2,PI/2],['bin',-257.7,-57.1,PI/2],['bin',-104.9,-108.6,.8],['crate',-258.2,-46.6,.3],['crate',-258,-47.5,1.4],['bag',-258.9,-58.8,1],['bag2',-258.2,-59.6,2],['bag',-258.6,-54,0],['can',...t(60,-3)],['bike',...t(12,6.2),1],['table',...t(27,9.5)],['cone',...Mw(1.6,7.6)],['pot',...t(57,3)]].map(([n,x,z,r=0])=>({n,x,z,r}));
+const PROPS=[['bin',...li(47.4,4.6)],['bin',...li(49.3,4.6)],['bin',-257.6,-55.2,PI/2],['bin',-257.7,-57.1,PI/2],['bin',-104.9,-108.6,.8],['crate',-258.2,-46.6,.3],['crate',-258,-47.5,1.4],['bag',-258.9,-58.8,1],['bag2',-258.2,-59.6,2],['bag',-258.6,-54,0],['can',...t(60,-3)],['bike',...t(12,6.2),1],['table',...t(27,9.5)],['cone',...Mw(1.6,7.6)],['pot',...t(57,3)]].map(([n,x,z,r=0])=>({n,x,z,r}));
 export const DATES=[[[-181.5,-62.6],1.6,.8]];
 export function build(K){
  const{S,TX,hi,near,F,P,V,id,Mt,bx,cy,C,tint,block,solid,sg,text,mesh,F7,pickets,edgeStones,ribbon,area,quad,wallRun,roofOf,edge,isl,conc,ctex,cv,stoneWall}=K,same=(x,z)=>[x,z],h=p=>hill(p[0],p[1]);
@@ -194,3 +196,7 @@ export function build(K){
  function kerb(p,c=0xaaa69a){edgeStones(p,.29,c,.2,1.02)}
 }
 export const ROUTE={t,l,B1,B2,B3,B4,Mw};
+
+// what the rest of the game sees is where things really stand
+const X_zones=zones.map(wl),X_own=(x,z)=>own(...VX(x,z)),X_grass=(x,z)=>grass(...VX(x,z)),mv=c=>{const q=WX(c.x,c.z);return{...c,x:q[0],z:q[1],r:(c.r||0)+turn(c.x,c.z)}},X_CARS=CARS.map(mv),X_PROPS=PROPS.map(mv);
+export{X_zones as zones,X_own as own,X_grass as grass,X_CARS as CARS,X_PROPS as PROPS};
