@@ -14,6 +14,7 @@ A 3D open-world story game set in Shaalvim and Nof Ayalon. The story and everyon
 - `town.js`: the raised courts, campus fence, playgrounds, footpaths, shrubs and building details
 - `cars.js`: town traffic, chases, crashes, fires and explosions
 - `campus.js`: the campus: the walk to the dorms, the dorm courtyard and the parking lot in front, rebuilt from photos
+- `trail.js`: the walk from the dorm parking lot to the Makolet: the red path, the lane, and the Makolet front, rebuilt from photos
 - `props.js`: street objects you can knock over, and front yards
 - `day.js`: the yeshiva schedule and how people react to your stars
 - `story.js`: The Charter, a story with two invented board members

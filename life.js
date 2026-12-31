@@ -78,7 +78,7 @@ const yv=M.places.yeshiva,yW=(e,n)=>[yv[0]+e*Math.cos(yv[2])+n*Math.sin(yv[2]),y
 const at0=(id,name,ic,label,fn,bg,y=3.6)=>{const[x,z,nx,nz]=DOORS[id];tag(name,x,z,y,bg,3.6);add({id,name,ic,x,z,nx,nz,r:3.4,label,fn,door:1})};at0('dorm','Dorms','🛏️','Go into the dorm',()=>enter('lobby',null,'out'),'#8a3a2a',4.3);at0('front','Dorms, front door','🚪','Go into the dorm',()=>enter('lobby',null,'front'),'#8a3a2a',4.6);
 at0('menahel','Treasurer’s office','🗄️','Go into the Treasurer’s office',()=>enter('menahel'),'#2a3038',3.9);
 at0('ochel','Chadar Ochel','🍽️','Go into the Chadar Ochel',()=>enter('ochel'),'#2f8f5b',3.9);
-place('makolet','Makolet','🛒',bAt(-270,-44),'Go into the Makolet',()=>shut('The Makolet')||enter('makolet'),{bg:'#2f8f5b'});
+at0('makolet','Makolet','🛒','Go into the Makolet',()=>shut('The Makolet')||enter('makolet'),'#2f8f5b',3.7);
 place('sefer','Sefer Store','📖',bAt(99,396),'Go into the sefer store',()=>shut('The sefer store')||enter('sefer'),{bg:'#7a2030'});
 for(const f of FAM)place(f.id,f.host.split(' ').at(-1)+' family','🏡',bAt(...f.at),'Knock on the door',()=>enter('home',f),{bg:'#7a5230',door:pick([0x2a5a7a,0x7a2a2a,0x3a6a4a])});
 place('workshop','Mitzvah Workshop','🧵',M.places.depot,'Go into the workshop',workshop,{bg:'#5a3a8a',y:5});
