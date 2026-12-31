@@ -1,14 +1,15 @@
+// The white cat from the owner's photos of the dorm entrance: long coat, bushy tail.
 // The cat that hangs about by the dorm door. Get too close and it goes for your ankles.
 import*as T from 'three';
 import{hook,PRE,hill}from './gfx.js';
-const TAU=Math.PI*2,SH=14;
+const TAU=Math.PI*2,SH=20;
 // a: main coat, b: stripes, w: the pale parts, e: eyes
-export const COAT={a:0x9a7f5e,b:0x2e241b,w:0xe9e2d6,e:0xb9c23a,n:0xb56f68};
+export const COAT={a:0xf4f1ea,b:0xe6dfd2,w:0xfbf9f4,e:0x9aa45a,n:0xd9a39c};
 const un=(b,A)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new A(u.buffer)};
 const NK={value:0},HP=[.262,.15];// the neck: the head keeps level while the back slopes
 const fur=head=>hook(new T.MeshStandardMaterial({roughness:.92,envMapIntensity:.55}),s=>{for(const k of['a','b','w'])s.uniforms['c'+k]={value:new T.Color(COAT[k])};s.uniforms.nk=NK;
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 cp;varying vec3 vP;varying float vL;uniform float nk;').replace('#include <begin_vertex>',`#include <begin_vertex>
- vL=float(gl_InstanceID)/${SH-1}.;vP=cp;{float face=smoothstep(.2,.25,cp.z);float len=mix(.0125,.0045,face)*(cp.y<.07?.45:1.);transformed+=normal*len*vL+vec3(0.,-.35,-.8)*len*vL*vL*.8;}
+ vL=float(gl_InstanceID)/${SH-1}.;vP=cp;{float face=smoothstep(.2,.25,cp.z);float tl=smoothstep(-.215,-.27,cp.z);float len=mix(mix(.021,.036,tl),.0055,face)*(cp.y<.07?.4:1.);transformed+=normal*len*vL+vec3(0.,mix(-.75,-.25,tl),-.5)*len*vL*vL*.8;}
 `+(head?`{float a=nk*smoothstep(.12,.2,cp.z+(cp.y-.24)*.45),c=cos(a),k=sin(a);vec2 q=transformed.yz-vec2(${HP});transformed.yz=vec2(${HP})+vec2(q.x*c-q.y*k,q.x*k+q.y*c);}`:''));
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
  uniform vec3 ca,cb,cw;varying vec3 vP;varying float vL;
@@ -20,7 +21,7 @@ const fur=head=>hook(new T.MeshStandardMaterial({roughness:.92,envMapIntensity:.
  stripe=max(stripe,smoothstep(.013,.006,abs(P.x))*smoothstep(.24,.255,P.y)*(1.-face));
  stripe=max(stripe,face*smoothstep(.35,.8,sin(abs(P.x)*330.+P.z*40.))*smoothstep(.318,.33,P.y)*.8);
  float pale=max(smoothstep(.165,.145,P.y)*smoothstep(.1,.13,P.y)*smoothstep(.05,.012,abs(P.x))*.8,face*smoothstep(.293,.281,P.y));pale=max(pale,smoothstep(.026,.016,P.y));
- vec3 c=mix(ca*(.72+.55*n3(P*60.)),cb,stripe*.86);c=mix(c,cw,pale);c*=.5+.62*vL+.25*(hair-.5);diffuseColor.rgb=c;`)},'catfur'+(head||''));
+ vec3 c=mix(ca*(.72+.55*n3(P*60.)),cb,stripe*.86);c=mix(c,cw,pale);c*=.6+.46*vL+.16*(hair-.5);diffuseColor.rgb=c;`)},'catfur'+(head||''));
 export async function makeCat(){const j=await(await PRE('cat.json')).json(),g=new T.Group(),m=fur(''),mh=fur('h'),I=new T.Matrix4();const part=(k,ox,oy,oz,mir)=>{const p=Float32Array.from(un(j[k][0],Int16Array),v=>v/60000),n=Float32Array.from(un(j[k][1],Int8Array),v=>v/127),ix=un(j[k][2],Uint16Array).slice(),q=new T.BufferGeometry(),cp=new Float32Array(p.length);if(mir){for(let i=0;i<p.length;i+=3){p[i]*=-1;n[i]*=-1}for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}}for(let i=0;i<p.length;i+=3){cp[i]=p[i]+ox;cp[i+1]=p[i+1]+oy;cp[i+2]=p[i+2]+oz}q.setAttribute('position',new T.BufferAttribute(p,3));q.setAttribute('normal',new T.BufferAttribute(n,3));q.setAttribute('cp',new T.BufferAttribute(cp,3));q.setIndex(new T.BufferAttribute(ix,1));const o=new T.InstancedMesh(q,k=='body'?mh:m,SH);for(let i=0;i<SH;i++)o.setMatrixAt(i,I);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.position.set(ox,oy,oz);return o};
  const b=new T.Group();g.add(b);b.add(part('body',0,0,0));g.legs=[[-1,1],[1,1],[-1,0],[1,0]].map(([s,f])=>{const o=part(f?'front':'back',s*.036,.175,f?.1:-.13,s<0);b.add(o);return o});g.tail=part('tail',0,.235,-.2);b.add(g.tail);
  const em=new T.MeshStandardMaterial({color:COAT.e,roughness:.06,envMapIntensity:1.6,emissive:COAT.e,emissiveIntensity:.12}),bk=new T.MeshStandardMaterial({color:0x080706,roughness:.05}),ns=new T.MeshStandardMaterial({color:COAT.n,roughness:.45}),wm=new T.MeshBasicMaterial({color:0xf2efe8});
@@ -37,4 +38,4 @@ export function createCat({S,home,st,life,lift,push,block,say,noise,tone}){let c
    if(sp){let q=Math.atan2(tx-p.x,tz-p.z)+((p.dg-=dt)>0?p.ds*1.3:0)-p.h;const ox=p.x,oz=p.z;q=Math.atan2(Math.sin(q),Math.cos(q));p.h+=q*Math.min(1,9*dt);p.x+=Math.sin(p.h)*sp*dt;p.z+=Math.cos(p.h)*sp*dt;push(p,.18,1);block(p,.15);if(Math.hypot(p.x-ox,p.z-oz)<sp*dt*.35){p.sk+=dt;if(p.sk>.3){p.dg=.8;p.ds=Math.random()<.5?-1:1;p.sk=0}}}
    p.v=(p.v||0)+(sp-(p.v||0))*Math.min(1,10*dt);p.ph=(p.ph||0)+dt*(4+p.v*4.2);const a=Math.min(.75,p.v*.3),sit=p.m=='sit'&&p.v<.1?1:0;p.si=(p.si||0)+(sit-(p.si||0))*Math.min(1,4*dt);const s=p.si,run=p.v>2.5;
    c.legs.forEach((l,i)=>{const o=run?(i<2?0:2.6)+(i%2)*.5:(i==0||i==3?0:Math.PI);l.rotation.x=Math.sin(p.ph*(run?1.6:1)+o)*a*(1-s)+s*(i<2?.56:-.62)});{const q=s*.56,k=Math.cos(q),w=Math.sin(q);c.b.rotation.x=-q;c.b.position.y=.175-(.175*k+.1*w)+(run?Math.abs(Math.sin(p.ph*1.6))*.03:0)+Math.sin(p.t*2)*.0012;c.b.position.z=.1-(.1*k-.175*w);NK.value=c.hd.rotation.x=q*.95}
-   c.tail.rotation.set(p.m=='hunt'?.75+Math.sin(p.t*14)*.1:.25+s*.5+Math.sin(p.t*1.7)*.08,Math.sin(p.t*(p.m=='hunt'?9:1.3))*.4,0);c.position.set(p.x,.05+lift(p.x,p.z),p.z);c.rotation.y=p.h}}}
+   c.tail.rotation.set(p.m=='hunt'?-.35+Math.sin(p.t*14)*.1:.62+s*-.1+Math.sin(p.t*1.7)*.06,Math.sin(p.t*(p.m=='hunt'?9:1.3))*.4,0);c.position.set(p.x,.05+lift(p.x,p.z),p.z);c.rotation.y=p.h}}}

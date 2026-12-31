@@ -133,7 +133,7 @@ export function pavedMat(color,G,kind,o={}){const pv=kind=='pave',m=new T.MeshSt
   w0=instanceMatrix*w0;n0=mat3(instanceMatrix)*n0;
   #endif
   w0=modelMatrix*w0;n0=normalize(mat3(modelMatrix)*n0);up=abs(n0.y);wp=up>.6?w0.xz:vec2(dot(w0.xz,vec2(n0.z,-n0.x)),w0.y);wd=-mvPosition.z;}`);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D dT,nT,bT;varying vec2 wp;varying float wd,up;').replace('#include <map_fragment>',pv?`diffuseColor.rgb*=mix(vec3(.82),texture2D(dT,wp*.3125).rgb*vec3(2.35,2.6,2.7),exp(-wd*.02))*(texture2D(bT,wp*.05).g*.6+.7);`:kind=='wall'?`diffuseColor.rgb*=mix(1.,texture2D(dT,wp*.45).g*2.,.55)*mix(1.,texture2D(dT,wp*.043).g*2.,.3);`:`float g1=texture2D(dT,wp*.42).g*2.,g2=texture2D(dT,wp.yx*.037).g*2.;diffuseColor.rgb*=mix(1.,g1,.9*exp(-wd*.012))*mix(1.,g2,.3);`)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D dT,nT,bT;varying vec2 wp;varying float wd,up;').replace('#include <map_fragment>',pv?`diffuseColor.rgb*=mix(vec3(.82),texture2D(dT,wp*.3125).rgb*vec3(2.35,2.6,2.7),exp(-wd*.02))*(texture2D(bT,wp*.05).g*.6+.7);`:kind=='wall'?`diffuseColor.rgb*=mix(1.,texture2D(dT,wp*.45).g*2.,.55)*mix(1.,texture2D(dT,wp*.043).g*2.,.3);`:`float g1=texture2D(dT,wp*.42).g*2.,g2=texture2D(dT,wp.yx*.037).g*2.;diffuseColor.rgb*=mix(1.,g1,.62*exp(-wd*.02))*mix(1.,g2,.3);`)
   .replace('#include <normal_fragment_maps>',`vec3 dn=texture2D(nT,wp*${pv?'.3125':'1.3'}).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(dn.x,0.,-dn.y,0.)).xyz*${pv?'.6':kind=='wall'?'.3':'.45'}*exp(-wd*.03)*${kind=='wall'?'1.':'step(.6,up)'});`).replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;`)},'paved-'+kind)}
 
 // ---------- trees ----------
@@ -149,7 +149,8 @@ export class Forest{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setIndex(I);return g}
  add(k,bg,lg,map,h,w,bark,bn,bc,lt=0xffffff){
   // leaves further inside the crown are darker, and all are lit as one round mass
-  const p=lg.attributes.position,n=lg.attributes.normal,c=new Float32Array(p.count*3),cy=h*.62;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)-cy,z=p.getZ(i),d=Math.hypot(x/w,y/(h*.42),z/w),l=Math.hypot(x,y*.8+h*.12,z)||1,a=clamp(.42+.68*d*d,.42,1.1)*(.9+.18*clamp(y/(h*.4),-1,1));c[i*3]=c[i*3+1]=c[i*3+2]=a;n.setXYZ(i,lerp(n.getX(i),x/l,.75),lerp(n.getY(i),(y*.8+h*.12)/l,.75),lerp(n.getZ(i),z/l,.75))}lg.setAttribute('color',new T.BufferAttribute(c,3));
+  {const K0=k,q=lg.attributes.position;for(let i=0;i<q.count;i+=4)for(const f of['X','Y','Z']){const G=k=>q['get'+f](k),m=(G(i)+G(i+1)+G(i+2)+G(i+3))/4;for(let k=i;k<i+4;k++)q['set'+f](k,m+(G(k)-m)*(K0=='cyp'?1:1.22))}}
+  const p=lg.attributes.position,n=lg.attributes.normal,c=new Float32Array(p.count*3),cy=h*.62;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)-cy,z=p.getZ(i),d=Math.hypot(x/w,y/(h*.42),z/w),l=Math.hypot(x,y*.8+h*.12,z)||1,a=clamp(.55+.55*d*d,.55,1.1)*(.9+.18*clamp(y/(h*.4),-1,1));c[i*3]=c[i*3+1]=c[i*3+2]=a;n.setXYZ(i,lerp(n.getX(i),x/l,.75),lerp(n.getY(i),(y*.8+h*.12)/l,.75),lerp(n.getZ(i),z/l,.75))}lg.setAttribute('color',new T.BufferAttribute(c,3));
   const bm=new T.MeshStandardMaterial({map:bark,normalMap:bn,color:bc,roughness:.95}),lm=leafMat(map,lt,1);hook(bm,clearView,'bark');
   this.sp[k]={k,bg,lg,bm,lm,h,w,map,lt,bc,list:[],cap:this.hi?(k=='bush'?150:80):(k=='bush'?70:40)}}
  bake(s){const n=this.hi?512:256,rt=new T.WebGLRenderTarget(n,n,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,samples:4}),sc=new T.Scene(),w=s.w*1.06,cam=new T.OrthographicCamera(-w,w,s.h*1.03,-.02,-50,50);
@@ -179,7 +180,7 @@ export function leafMat(map,color,wind,imp){const m=new T.MeshStandardMaterial({
   // light leaves from both sides and let some sun shine through
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS>0
-  reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*(.06+.3*pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),3.))*vec3(1.,1.05,.6)*.45;
+  reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*(.06+.3*pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),3.))*vec3(1.,1.05,.6)*.38;
   #endif`)},'leaf'+(imp?'I':wind?'W':''))}
 export const mergeG=gs=>{const P=[],N=[],V=[];for(const g0 of gs){const g=g0.index?g0.toNonIndexed():g0;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);V.push(...g.attributes.uv.array)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));return g};
 

@@ -32,7 +32,7 @@ export const zones=[...strip(TR,5.6),...strip(LN,6.4),...strip(B2,2.6),...strip(
 export const own=(x,z)=>x<-98&&x>-285&&z>-128&&z<-12&&zones.some(p=>inP(x,z,p));
 const paved=(x,z)=>FL.some(p=>inP(x,z,p))||RB.some(([p,w])=>p.some((a,i)=>i&&sD(x,z,p[i-1],a)<w+.12))||LN.some((a,i)=>i&&sD(x,z,LN[i-1],a)<2.7)||HV.some((a,i)=>i&&sD(x,z,HV[i-1],a)<2.2);
 // grass beside the path; undefined means "not ours"
-export const grass=(x,z)=>{if(!own(x,z))return;if(paved(x,z)||inP(x,z,HOUSE))return null;return{s:inP(x,z,LAWN)?.34:.5,c:0x74a83c}};
+export const grass=(x,z)=>{if(!own(x,z))return;if(paved(x,z)||inP(x,z,HOUSE))return null;return{s:inP(x,z,LAWN)?.34:.5,c:0x7f9650}};
 const cc=[0xf2f2f0,0xb9bec3,0x2458a8,0x8f2a34,0x33383e];
 export const CARS=[[-107.2,-103.2,-.15,'suv',0xc4c8cc],[-109.7,-105.8,-.12,'suv',0x2458a8],[-122.4,-105.4,1.2,'sedan',0xb9bec3],[-121.2,-94.6,2.6,'sedan',0xf0eee6],[-186.6,-66.2,.5,'sedan',0x9aa0a6],[-191.6,-64,.5,'suv',0xf2f2f0],[-208.2,-58.6,1.15,'hatch',0x9a2632],[-209.8,-61.4+2.2-3.6+2,1.15,'sedan',0xf2f2f0],[-262.6,-16.9,.1,'suv',0xf2f2f0],[-265.7,-16.5,.1,'suv',0xf4f4f2],[-282,-17.2,1.57,'van',0xf2f2f0],[-288.8,-17.2,1.57,'sedan',0x9a2a26]].filter((c,i)=>i!=7).map(([x,z,r,k,c])=>({x,z,r,k,c}));
 // things you can knock over
@@ -44,7 +44,7 @@ export function build(K){
  const g0=(a=1)=>{const v=(.8+rnd()*.3)*a;return new T.Color(v*(.95+rnd()*.1),v,v*(.88+rnd()*.1))},pl=(k,p,s,a,sy)=>{F.plant(k,p[0],p[1],s,rnd()*6,g0(a));if(sy)F.sp[k].list.at(-1).sy=sy};
  const flat=(c,k='tar',o={})=>pavedMat(c,TX,k,{side:T.FrontSide,...o}),soil=c=>groundMat((()=>{const[c2,k]=cv(4,4);k.fillStyle=c;k.fillRect(0,0,4,4);return ctex(c2)})(),TX,{polygonOffset:true,polygonOffsetFactor:-.7,polygonOffsetUnits:-4});
  // ---- ground ----
- const terra=flat(0xad6a52,'tar',{polygonOffsetFactor:-1.4,polygonOffsetUnits:-10}),faded=flat(0xa87f72,'tar',{polygonOffsetFactor:-1.6,polygonOffsetUnits:-14}),tar=flat(0x706d6b,'tar',{polygonOffsetFactor:-1.7,polygonOffsetUnits:-15}),turf=soil('#3f7d3a'),lush=soil('#687a40'),earth=soil('#6e5a44');
+ const terra=flat(0xa36850,'tar',{polygonOffsetFactor:-1.4,polygonOffsetUnits:-10}),faded=flat(0x957a71,'tar',{polygonOffsetFactor:-1.6,polygonOffsetUnits:-14}),tar=flat(0x706d6b,'tar',{polygonOffsetFactor:-1.7,polygonOffsetUnits:-15}),turf=soil('#4a7046'),lush=soil('#637944'),earth=soil('#6e5a44');
  ribbon(TR.slice(0,-1).concat([[-157.6,-58]]),4.4,lush,.085,1,1.2);for(const b of[B2,B4])ribbon(b,2.4,lush,.09,1,1.2);area(LAWN,lush,.1,same,same,1,1.2);area(MOUND,lush,.1,same,same,1,1);area(AGAV,earth,.1,same,same,1,1.2);
  for(const[a,b,o]of[[9,16,-1.9],[17.6,26,-1.7],[36,46,-2],[43,49,1.9],[52,58,1.8]])ribbon(Array.from({length:6},(_,i)=>t(lerp(a,b,i/5),o)),.95,earth,.1,1,.8);
  ribbon(TR,1.05,terra,.15,1,.6);ribbon(B1,.8,terra,.14,1,.6);ribbon(B2,.8,terra,.14,1,.6);ribbon(B3,.7,terra,.14,1,.6);ribbon(B4,.9,terra,.14,1,.6);ribbon(NS,1.1,faded,.19,1,.6);ribbon(SS,1.1,faded,.19,1,.6);
