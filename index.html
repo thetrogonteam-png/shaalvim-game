@@ -34,7 +34,7 @@ button:focus-visible{outline:3px solid var(--sun)}
 #toast{top:176px;left:12px;background:var(--sign);border:2px solid #fff;border-radius:12px;padding:10px 18px;text-align:center;font-weight:500;width:max-content;max-width:min(330px,calc(100vw - 112px));opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
 #day{left:12px;top:84px;width:150px;height:44px;accent-color:var(--sun)}
-#film{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;background:#6f8fb0 center/cover;animation:drift 16s ease-in-out infinite alternate}#film.on{animation:none}@keyframes drift{to{transform:scale(1.09) translate(-1.5%,-1%)}}
+#film{position:fixed;inset:0;width:100%;height:100%;z-index:2;background:#6f8fb0 center/cover;transition:opacity .9s}#film.off{opacity:0;pointer-events:none}
 #bar{height:5px;border-radius:3px;background:#ffffff45;max-width:340px;overflow:hidden;margin:14px 0 0}#bar i{display:block;height:100%;width:4%;background:var(--sun);transition:width .3s}
 #start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:max(26px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));background:linear-gradient(#050a14b8,#050a1400 34%,#050a1400 58%,#050a14d9)}
 #start h1{margin:0;font-weight:800;line-height:.92;letter-spacing:-.02em;text-shadow:0 3px 26px #000a}#start h1 span,#start h1 b{display:block}#start h1 span{font-size:min(16.2vw,104px)}#start h1 b{font-size:min(16.2vw,104px);color:var(--sun)}
@@ -47,8 +47,8 @@ button:focus-visible{outline:3px solid var(--sun)}
 #wanted{top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
 #stars{font-size:21px;letter-spacing:1px;color:#fff;text-shadow:0 1px 5px #000}#stars.hot{color:var(--sun);animation:hot 1s steps(2) infinite}@keyframes hot{50%{opacity:.55}}
 #hp{width:120px;height:11px;border-radius:6px;background:#0009;border:2px solid #fff;overflow:hidden}#hp i{display:block;height:100%;background:#4cc06a;transition:width .15s}#hp.low i{background:#e2483a}
-#slot{left:12px;top:102px;min-height:34px;padding:3px 12px;font-size:13px;border-radius:17px;max-width:calc(100vw - 150px)}#slot.due{background:var(--sun);color:#2a1c00;font-weight:700}#slot.late{background:#a32a1c;color:#fff}[data-room] #slot{top:102px}
-.two{display:flex;gap:10px}#bHit{background:#a32a1c}#bGun{background:var(--glass)}
+#slot{left:12px;top:102px;min-height:34px;padding:3px 12px;font-size:13px;border-radius:17px;max-width:calc(100vw - 150px)}#slot.done{background:rgba(9,40,22,.78);color:#54e08a;font-weight:700}#slot.due{background:var(--sun);color:#2a1c00;font-weight:700}#slot.late{background:#a32a1c;color:#fff}[data-room] #slot{top:102px}
+.two{display:flex;gap:10px}#bHit{background:#a32a1c}#bGun,#bJump{background:var(--glass)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.cards button{min-height:62px;padding:6px 10px;font-size:15px;background:#fff;color:#1c2430;border:2px solid var(--sign)}.cards button:disabled{background:#dcefe0;color:#1f5a34;border-color:#8cc39c}
 @media(hover:hover) and (pointer:fine){#stick,#pedals{display:none}}
 @media(max-height:480px){#task{top:72px}#map{width:92px;height:92px}#tools{top:12px;right:140px;grid-auto-flow:column}}
@@ -104,16 +104,16 @@ button:focus-visible{outline:3px solid var(--sun)}
  <div id="speed"><span>0</span><small>km/h</small></div>
  <div id="stick"><div id="nub"></div></div>
  <div id="pedals"><button id="bHonk">Honk</button><button id="bBrake">Brake</button></div>
- <div id="ctx"><div class="two"><button id="bGun" hidden>Ready</button><button id="bHit" hidden>Punch</button></div><button id="bRide" hidden></button><button id="bAct" hidden></button></div>
+ <div id="ctx"><div class="two"><button id="bJump">Jump</button><button id="bGun" hidden>Ready</button><button id="bHit" hidden>Punch</button></div><button id="bRide" hidden></button><button id="bAct" hidden></button></div>
  <div id="meter" hidden><i></i></div>
  <div id="lr" hidden><button>Left</button><button>Right</button></div>
  <div id="toast" role="status"></div>
 </div>
 <div id="panel" hidden></div>
-<video id="film" muted loop playsinline autoplay disablepictureinpicture aria-hidden="true"></video>
+<div id="film" aria-hidden="true"></div>
 <script>{// the title plays at once; everything else loads behind it
-const v=document.getElementById('film'),k=innerWidth<innerHeight?'tall':'wide';v.style.backgroundImage='url(title/'+k+'.jpg)';v.poster='title/'+k+'.jpg';v.muted=true;v.onplaying=()=>v.classList.add('on');if(!matchMedia('(prefers-reduced-motion:reduce)').matches){v.src='title/'+k+'.mp4';v.play().catch(()=>{})}
-window.EARLY={};for(const u of['dem.json','people.json','cars.json','tex/cars.webp','tex/carm.webp','trees.json','tex/kinds.jpg','tex/tar.jpg',...['conc','lime','plas','grime'].map(n=>'tex/ph_'+n+'.jpg'),...[0,1,2,3,4,5,6,7,8,9].map(n=>'tex/p'+n+'.webp'),'tex/grass.jpg','tex/dirt.jpg','tex/dirt_n.jpg','tex/bark.jpg','tex/bark_n.jpg','tex/oak.webp','tex/lime.webp','tex/jac.webp','tex/olive.webp','tex/pine.webp'])(EARLY[u]=fetch(u)).catch(()=>{});
+const v=document.getElementById('film'),k=innerWidth<innerHeight?'tall':'wide';v.style.backgroundImage='url(title/'+k+'.jpg)'
+window.EARLY={};for(const u of['dem.json','people.json',...['herr','sq','hexa','rub','lime','slab','turf'].map(n=>'tex/r_'+n+'.webp'),'cars.json','tex/cars.webp','tex/carm.webp','trees.json','tex/kinds.jpg','tex/tar.jpg',...['conc','lime','plas','grime'].map(n=>'tex/ph_'+n+'.jpg'),...[0,1,2,3,4,5,6,7,8,9].map(n=>'tex/p'+n+'.webp'),'tex/grass.jpg','tex/dirt.jpg','tex/dirt_n.jpg','tex/bark.jpg','tex/bark_n.jpg','tex/oak.webp','tex/lime.webp','tex/jac.webp','tex/olive.webp','tex/pine.webp'])(EARLY[u]=fetch(u)).catch(()=>{});
 window.LOAD=p=>{const b=document.getElementById('bar');if(!b)return;b.firstElementChild.style.width=Math.max(4,p*100)+'%';if(p>=1)b.remove()};window.WAIT=()=>{window.GO=1;const g=document.getElementById('goL');g.textContent='Starting…';g.disabled=true}}</script>
 <div id="start">
  <header><h1><span>SHAALVIM:</span> <b>THE GAME</b></h1><p id="cap">Yeshivat Shaalvim</p></header>

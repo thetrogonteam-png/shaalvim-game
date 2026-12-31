@@ -126,8 +126,8 @@ export function pavedMat(color,G,kind,o={}){const pv=kind=='pave',m=new T.MeshSt
   w0=instanceMatrix*w0;n0=mat3(instanceMatrix)*n0;
   #endif
   w0=modelMatrix*w0;n0=normalize(mat3(modelMatrix)*n0);up=abs(n0.y);wp=up>.6?w0.xz:vec2(dot(w0.xz,vec2(n0.z,-n0.x)),w0.y);wd=-mvPosition.z;}`);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D dT,nT,bT;varying vec2 wp;varying float wd,up;').replace('#include <map_fragment>',pv?`diffuseColor.rgb*=mix(vec3(.82),texture2D(dT,wp*.62).rgb,exp(-wd*.02))*(texture2D(bT,wp*.05).g*.6+.7);`:kind=='wall'?`diffuseColor.rgb*=mix(1.,texture2D(dT,wp*.45).g*2.,.55)*mix(1.,texture2D(dT,wp*.043).g*2.,.3);`:`float g1=texture2D(dT,wp*.42).g*2.,g2=texture2D(dT,wp.yx*.037).g*2.;diffuseColor.rgb*=mix(1.,g1,.9*exp(-wd*.012))*mix(1.,g2,.3);`)
-  .replace('#include <normal_fragment_maps>',`vec3 dn=texture2D(nT,wp*${pv?'.62':'1.3'}).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(dn.x,0.,-dn.y,0.)).xyz*${pv?'.6':kind=='wall'?'.3':'.45'}*exp(-wd*.03)*${kind=='wall'?'1.':'step(.6,up)'});`).replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;`)},'paved-'+kind)}
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D dT,nT,bT;varying vec2 wp;varying float wd,up;').replace('#include <map_fragment>',pv?`diffuseColor.rgb*=mix(vec3(.82),texture2D(dT,wp*.3125).rgb*vec3(2.35,2.6,2.7),exp(-wd*.02))*(texture2D(bT,wp*.05).g*.6+.7);`:kind=='wall'?`diffuseColor.rgb*=mix(1.,texture2D(dT,wp*.45).g*2.,.55)*mix(1.,texture2D(dT,wp*.043).g*2.,.3);`:`float g1=texture2D(dT,wp*.42).g*2.,g2=texture2D(dT,wp.yx*.037).g*2.;diffuseColor.rgb*=mix(1.,g1,.9*exp(-wd*.012))*mix(1.,g2,.3);`)
+  .replace('#include <normal_fragment_maps>',`vec3 dn=texture2D(nT,wp*${pv?'.3125':'1.3'}).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(dn.x,0.,-dn.y,0.)).xyz*${pv?'.6':kind=='wall'?'.3':'.45'}*exp(-wd*.03)*${kind=='wall'?'1.':'step(.6,up)'});`).replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;`)},'paved-'+kind)}
 
 // ---------- trees ----------
 export class Forest{

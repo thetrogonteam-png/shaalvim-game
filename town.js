@@ -46,7 +46,7 @@ export function buildTown({S,TX,hi,wall,near,scatter,ribbon,flat,patch,hoops,F,r
   for(const a of[-8,-4,17])A(merge([[box(1.9,.07,.4,a,Q.h+.46,-16.8),0x9a6d42],[box(.08,.45,.35,a-.8,Q.h+.22,-16.8),0x55595c],[box(.08,.45,.35,a+.8,Q.h+.22,-16.8),0x55595c]]),vc,true)}
  // ---- the green fence round the yeshiva campus ----
  fence(PL.fence,2.1,{kind:'bars',col:'#24573f',gates:[...PL.gates,...(PL.holes||[])],gw:3.1,post:.035,step:2.5});
- for(const g of PL.gates){let best;PL.fence.forEach((a,i)=>{const b=PL.fence[(i+1)%PL.fence.length],l=len(a,b),t=Math.max(0,Math.min(1,((g[0]-a[0])*(b[0]-a[0])+(g[1]-a[1])*(b[1]-a[1]))/l/l)),d=Math.hypot(a[0]+(b[0]-a[0])*t-g[0],a[1]+(b[1]-a[1])*t-g[1]);if(!best||d<best.d)best={d,r:Math.atan2(b[0]-a[0],b[1]-a[1])}});
+ for(const g of PL.gates.slice(1)){let best;PL.fence.forEach((a,i)=>{const b=PL.fence[(i+1)%PL.fence.length],l=len(a,b),t=Math.max(0,Math.min(1,((g[0]-a[0])*(b[0]-a[0])+(g[1]-a[1])*(b[1]-a[1]))/l/l)),d=Math.hypot(a[0]+(b[0]-a[0])*t-g[0],a[1]+(b[1]-a[1])*t-g[1]);if(!best||d<best.d)best={d,r:Math.atan2(b[0]-a[0],b[1]-a[1])}});
   for(const s of[-1,1]){const x=g[0]+Math.sin(best.r)*s*3,z=g[1]+Math.cos(best.r)*s*3;add(merge([[box(.16,2.5,.16,0,1.25,0),0x1f4d38],...Array.from({length:14},(_,i)=>[box(.025,1.9,.025,.12+i*.17,1.1,0),0x24573f]),[box(2.45,.05,.05,1.25,.2,0),0x24573f],[box(2.45,.05,.05,1.25,2.02,0),0x24573f]]),vc,x,z,best.r+s*.35+(s>0?0:Math.PI)*0)}}
  // ---- sports fields ----
  for(const[kind,p]of PL.fields){const lx=len(p[0],p[1]),lz=len(p[1],p[2]),c=[0,1].map(k=>p.reduce((a,q)=>a+q[k],0)/p.length);

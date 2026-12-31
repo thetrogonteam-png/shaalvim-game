@@ -2,11 +2,11 @@
 import{SESSIONS}from './sessions.js';
 const R=Math.random,shuf=a=>[...a].sort(()=>R()-.5),pick=a=>a[R()*a.length|0];
 export const SLOTS=[
-{id:'sh',n:'Shacharis',a:450,b:535,at:'bm',room:'shul',go:'Daven in the yeshiva shul'},
+{id:'sh',n:'Shacharis',a:450,b:535,at:'bm',room:'bm',go:'Daven in the Beis'},
 {id:'ms',n:'Morning seder',a:570,b:750,at:'bm',room:'bm',go:'Learn with your chavrusa'},
 {id:'sr',n:'Shiur',a:750,b:810,at:'bm',room:'bm',go:'Sit in on the Rebbe’s shiur'},
 {id:'lu',n:'Lunch break',a:810,b:930,at:'ochel',free:1,go:'Eat, or go where you like'},
-{id:'mi',n:'Minchah',a:930,b:975,at:'bm',room:'shul',go:'Daven in the yeshiva shul'},
+{id:'mi',n:'Minchah',a:930,b:975,at:'bm',room:'bm',go:'Daven in the Beis'},
 {id:'af',n:'Afternoon seder',a:975,b:1170,at:'bm',room:'bm',go:'Learn with your chavrusa'},
 {id:'di',n:'Dinner break',a:1170,b:1230,at:'ochel',free:1,go:'Eat, or go where you like'},
 {id:'ns',n:'Night seder',a:1230,b:1350,at:'bm',room:'bm',go:'Review the day with your chavrusa'}];
@@ -41,7 +41,7 @@ export function createDay(X){
  // what to offer in a room right now: a label at the right person
  D.offer=(room,who)=>{const s=D.now();if(!s||s.free||s.room!=room||done(s.id)||G().stars>=3)return null;const w={sh:'Chazan',mi:'Chazan',sr:'Rebbe'}[s.id]||'Your chavrusa';return w==who?{label:{sh:'Start davening',mi:'Start davening',sr:'Join the shiur'}[s.id]||'Sit down and learn',fn:()=>D.start(s.id)}:null};
  let was=null;D.step=()=>{const g=G(),s=D.now(),id=s?s.id+g.day:null;if(was&&was!==id){const o=SLOTS.find(q=>was==q.id+g.day);if(o&&!o.free&&!done(o.id)&&on()){g.missed=(g.missed||0)+1;g.slot['x'+o.id]=g.day;war.star(1,`You missed ${o.n.replace(/^./,c=>o.id=='sh'||o.id=='mi'?c:c.toLowerCase())}. One star`)}}if(s&&was!==id&&was!=='boot'){if(!s.free&&!done(s.id))say(`${s.n}. ${s.go}`,3600)}was=id};D.reset=()=>{was=null};D.skip=()=>{was='boot'};
- D.left=()=>SLOTS.some(s=>!s.free&&!done(s.id)&&s.b>G().min);const hm=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');D.hud=()=>{const e=$('slot'),s=D.now(),n=D.next(),t=!on()?'':s?(s.free?`${s.n} until ${hm(s.b)}`:done(s.id)?`✓ ${s.n}. ${n?n.n+' at '+hm(n.a):''}`:`${s.n} until ${hm(s.b)}`):n?`${n.n} at ${hm(n.a)}`:'';if(e.t!==t){e.t=t;e.textContent=t;e.hidden=!t}e.classList.toggle('due',!!s&&!s.free&&!done(s.id));e.classList.toggle('late',!!s&&!s.free&&!done(s.id)&&s.b-G().min<35)};
+ D.left=()=>SLOTS.some(s=>!s.free&&!done(s.id)&&s.b>G().min);const hm=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');D.hud=()=>{const e=$('slot'),s=D.now(),n=D.next(),t=!on()?'':s?(s.free?`${s.n} until ${hm(s.b)}`:done(s.id)?`✓ ${s.n} done${n?'. Next: '+n.n+' at '+hm(n.a):''}`:`${s.n} until ${hm(s.b)}`):n?`${n.n} at ${hm(n.a)}`:'';if(e.t!==t){e.t=t;e.textContent=t;e.hidden=!t}e.classList.toggle('done',!!s&&!s.free&&done(s.id));e.classList.toggle('due',!!s&&!s.free&&!done(s.id));e.classList.toggle('late',!!s&&!s.free&&!done(s.id)&&s.b-G().min<35)};
  D.goal=()=>{const nx=D.next(),s=D.now()||(nx&&nx.a-G().min<36?nx:null);if(!s||s.free||done(s.id)||G().stars>=3)return null;const p=life.by[s.at];return{x:p.x,z:p.z,s:s.n,t:s.go}};
  D.sheet=()=>[`Sunday to Thursday. Miss one and you get a star; finish one and you lose a star.`,life.list(SLOTS.map(s=>({ic:{sh:'🕍',ms:'📖',sr:'✏️',lu:'🍽️',mi:'🕍',af:'📖',di:'🍽️',ns:'🌙'}[s.id],t:`${hm(s.a)} to ${hm(s.b)} · ${s.n}`,s:s.go+'.',done:done(s.id),r:!on()?'':done(s.id)?'Done':G().slot['x'+s.id]==G().day?'Missed':D.now()===s?'Now':''})))];
  // ---- how people take you, by stars ----
