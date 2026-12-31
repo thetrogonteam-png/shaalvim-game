@@ -34,7 +34,7 @@ button:focus-visible{outline:3px solid var(--sun)}
 #toast{top:176px;left:12px;background:var(--sign);border:2px solid #fff;border-radius:12px;padding:10px 18px;text-align:center;font-weight:500;width:max-content;max-width:min(330px,calc(100vw - 112px));opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
 #day{left:12px;top:84px;width:150px;height:44px;accent-color:var(--sun)}
-#film{position:fixed;inset:0;width:100%;height:100%;z-index:2;background:#6f8fb0 center/cover;transition:opacity .9s}#film.off{opacity:0;pointer-events:none}
+#film{position:fixed;inset:0;width:100%;height:100%;z-index:2;background:#6f8fb0;object-fit:cover;transition:opacity .9s}#film.off{opacity:0;pointer-events:none}
 #bar{height:5px;border-radius:3px;background:#ffffff45;max-width:340px;overflow:hidden;margin:14px 0 0}#bar i{display:block;height:100%;width:4%;background:var(--sun);transition:width .3s}
 #start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:max(26px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));background:linear-gradient(#050a14b8,#050a1400 34%,#050a1400 58%,#050a14d9)}
 #start h1{margin:0;font-weight:800;line-height:.92;letter-spacing:-.02em;text-shadow:0 3px 26px #000a}#start h1 span,#start h1 b{display:block}#start h1 span{font-size:min(16.2vw,104px)}#start h1 b{font-size:min(16.2vw,104px);color:var(--sun)}
@@ -110,10 +110,10 @@ button:focus-visible{outline:3px solid var(--sun)}
  <div id="toast" role="status"></div>
 </div>
 <div id="panel" hidden></div>
-<div id="film" aria-hidden="true"></div>
+<video id="film" aria-hidden="true" muted playsinline preload="auto" tabindex="-1"></video>
 <script>{// the title plays at once; everything else loads behind it
-const v=document.getElementById('film'),k=innerWidth<innerHeight?'tall':'wide';v.style.backgroundImage='url(title/'+k+'.jpg)'
-window.EARLY={};for(const u of['dem.json','people.json',...['herr','sq','hexa','rub','lime','slab','turf'].map(n=>'tex/r_'+n+'.webp'),'cars.json','tex/cars.webp','tex/carm.webp','trees.json','tex/kinds.jpg','tex/tar.jpg',...['conc','lime','plas','grime'].map(n=>'tex/ph_'+n+'.jpg'),...[0,1,2,3,4,5,6,7,8,9].map(n=>'tex/p'+n+'.webp'),'tex/grass.jpg','tex/dirt.jpg','tex/dirt_n.jpg','tex/bark.jpg','tex/bark_n.jpg','tex/oak.webp','tex/lime.webp','tex/jac.webp','tex/olive.webp','tex/pine.webp'])(EARLY[u]=fetch(u)).catch(()=>{});
+const v=document.getElementById('film'),k=innerWidth<innerHeight?'tall':'wide';v.poster='title/'+k+'.jpg';v.muted=true;v.src='title/'+k+'.mp4';if(!matchMedia('(prefers-reduced-motion:reduce)').matches)v.play?.().catch(()=>{})
+window.EARLY={};for(const u of['dem.json','people.json',...['herr','sq','hexa','rub','lime','slab','turf','palm'].map(n=>'tex/r_'+n+'.webp'),'cars.json','tex/cars.webp','tex/carm.webp','trees.json','tex/kinds.jpg','tex/tar.jpg',...['conc','lime','plas','grime'].map(n=>'tex/ph_'+n+'.jpg'),...[0,1,2,3,4,5,6,7,8,9].map(n=>'tex/p'+n+'.webp'),'tex/grass.jpg','tex/dirt.jpg','tex/dirt_n.jpg','tex/bark.jpg','tex/bark_n.jpg','tex/t_roof.webp','tex/w_stuc.webp','tex/w_stuc_n.webp','tex/t_roof_n.webp','tex/oak.webp','tex/lime.webp','tex/jac.webp','tex/olive.webp','tex/pine.webp'])(EARLY[u]=fetch(u)).catch(()=>{});
 window.LOAD=p=>{const b=document.getElementById('bar');if(!b)return;b.firstElementChild.style.width=Math.max(4,p*100)+'%';if(p>=1)b.remove()};window.WAIT=()=>{window.GO=1;const g=document.getElementById('goL');g.textContent='Starting…';g.disabled=true}}</script>
 <div id="start">
  <header><h1><span>SHAALVIM:</span> <b>THE GAME</b></h1><p id="cap">Yeshivat Shaalvim</p></header>

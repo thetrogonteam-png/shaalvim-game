@@ -47,6 +47,13 @@ T.ShaderChunk.worldpos_vertex=T.ShaderChunk.worldpos_vertex.replace('worldPositi
 #ifndef NOHILL
 worldPosition.y+=hillH(worldPosition.xz);
 #endif`);
+// Rough things reflect the sky as one even glow: the light already worked out for their colour serves for that too, which spares every pixel a second look-up.
+T.ShaderChunk.lights_fragment_maps=T.ShaderChunk.lights_fragment_maps.replace(/radiance \+= getIBLRadiance\( geometryViewDir, geometryNormal, material\.roughness \);/,`#ifdef MATTE
+radiance+=iblIrradiance*RECIPROCAL_PI;
+#else
+radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
+#endif`);
+export const matte=S=>{let n=0;S.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.isMeshStandardMaterial&&m.roughness>=.8&&!(m.metalness>.08)&&!m.roughnessMap&&!/^smart/.test(m.customProgramCacheKey?.()||'')&&!('MATTE'in(m.defines||{}))){m.defines={...m.defines,MATTE:''};n++}});return n};
 const base=s=>{s.uniforms.hmap=U.hmap;s.uniforms.hbox=U.hbox;s.uniforms.pmap=U.pmap;s.uniforms.pbox=U.pbox;s.uniforms.hk=U.hk};
 T.Material.prototype.onBeforeCompile=base;
 export const hook=(m,f,key)=>{m.onBeforeCompile=s=>{base(s);f(s)};m.customProgramCacheKey=()=>key;return m};
@@ -150,7 +157,7 @@ export class Forest{
   const o=this.R.getClearColor(new T.Color()),oa=this.R.getClearAlpha();this.R.setClearColor(AVG[s.k]||0x3c4a24,0);this.R.setRenderTarget(rt);this.R.clear();this.R.render(sc,cam);this.R.setRenderTarget(null);this.R.setClearColor(o,oa);rt.texture.anisotropy=4;return rt.texture}
  plant(k,x,z,s,r,c){if(k=='jac')k='lime';if(k=='palm'){k=Math.abs(x*7.3+z*3.1)%2<1?'oak':'lime';s*=.95}this.sp[k].list.push({x,z,s,r,c})}
  build(){const O=new T.Object3D(),CELL=420;this.cells=new Map();
-  for(const s of Object.values(this.sp)){s.bi=new T.InstancedMesh(s.bg,s.bm,s.cap);s.li=new T.InstancedMesh(s.lg,s.lm,s.cap);for(const m of[s.bi,s.li]){m.count=0;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.S.add(m)}s.li.setColorAt(0,C(0xffffff));
+  for(const s of Object.values(this.sp)){{const p=s.bg.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)<.12)p.setY(i,p.getY(i)-.9);p.needsUpdate=true}/* trunks go down into the ground, also on a slope */s.bi=new T.InstancedMesh(s.bg,s.bm,s.cap);s.li=new T.InstancedMesh(s.lg,s.lm,s.cap);for(const m of[s.bi,s.li]){m.count=0;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.S.add(m)}s.li.setColorAt(0,C(0xffffff));
    const im=leafMat(this.bake(s),0xffffff,0,true),W=s.w*2.12,q=[];for(let i=0;i<3;i++)q.push(new T.PlaneGeometry(W,s.h*1.05).translate(0,s.h*.505,0).rotateY(i*Math.PI/3));const g=mergeG(q),nn=g.attributes.normal;for(let i=0;i<nn.count;i++){const y=g.attributes.position.getY(i)/s.h,x=g.attributes.position.getX(i),z=g.attributes.position.getZ(i),l=Math.hypot(x*.7,1+y,z*.7);nn.setXYZ(i,x*.7/l,(1+y)/l,z*.7/l)}
    const ch=new Map();for(const t of s.list){const key=Math.floor(t.x/CELL)+','+Math.floor(t.z/CELL);ch.has(key)||ch.set(key,[]);ch.get(key).push(t);const k2=Math.floor(t.x/40)+','+Math.floor(t.z/40);this.cells.has(k2)||this.cells.set(k2,[]);t.sp=s;this.cells.get(k2).push(t)}
    for(const L of ch.values()){const m=new T.InstancedMesh(g,im,L.length);L.forEach((t,i)=>{O.position.set(t.x,0,t.z);O.rotation.set(0,t.r,0);O.scale.set(t.s,t.s*(t.sy||1),t.s);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,t.c)});m.computeBoundingSphere();m.boundingSphere.radius+=110;m.castShadow=false;m.receiveShadow=false;this.S.add(m)}}}
@@ -160,14 +167,15 @@ export class Forest{
   for(const s of Object.values(this.sp)){s.bi.count=s.li.count=s.n;s.bi.instanceMatrix.needsUpdate=s.li.instanceMatrix.needsUpdate=true;s.li.instanceColor.needsUpdate=true}U.eye.value.set(x,0,z)}
 }
 const C=h=>new T.Color(h),AVG={oak:0x2c4218,lime:0x5e7a1c,jac:0x8f78b4,olive:0x5a6644,pine:0x2c3f1c,bush:0x2c4218,cyp:0x243a18,palm:0x55702c};
-export function leafMat(map,color,wind,imp){const m=new T.MeshStandardMaterial({map,color,alphaTest:imp?.32:.42,side:T.DoubleSide,roughness:.82,vertexColors:!imp,envMapIntensity:.7});return hook(m,s=>{clearView(s);Object.assign(s.uniforms,{eye:U.eye,nearR:U.nearR,time:U.time});
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 eye;uniform float nearR,time;').replace('#include <begin_vertex>',imp?`#include <begin_vertex>
+const leafV=(s,wind,imp)=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 eye;uniform float nearR,time;').replace('#include <begin_vertex>',imp?`#include <begin_vertex>
   #ifdef USE_INSTANCING
   if(distance(instanceMatrix[3].xz,eye.xz)<nearR-2.)transformed*=0.;
   #endif`:wind?`#include <begin_vertex>
   #ifdef USE_INSTANCING
   float ph=instanceMatrix[3].x*.3+instanceMatrix[3].z*.2;transformed.xz+=vec2(sin(time*1.3+ph+position.y),cos(time*1.1+ph+position.x*2.))*.012*position.y;
-  #endif`:'#include <begin_vertex>');
+  #endif`:'#include <begin_vertex>');};
+export function leafMat(map,color,wind,imp){const m=new T.MeshStandardMaterial({map,color,alphaTest:imp?.32:.42,side:T.DoubleSide,roughness:.82,vertexColors:!imp,envMapIntensity:.7});return hook(m,s=>{clearView(s);Object.assign(s.uniforms,{eye:U.eye,nearR:U.nearR,time:U.time});
+  leafV(s,wind,imp);
   // light leaves from both sides and let some sun shine through
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS>0
@@ -248,6 +256,10 @@ export class Grass{// a ring of blades around the viewer, on green or scrubby gr
   float ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;float gust=sin(time*1.1+ph)+.5*sin(time*2.7+ph*2.3);transformed.xz+=vec2(gust*.12,cos(time*1.4+ph)*.07)*position.y*position.y*4.;
   #endif`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')},'grass');
   this.m=new T.InstancedMesh(q,m,n);this.m.frustumCulled=false;this.m.receiveShadow=true;S.add(this.m);this.m.setColorAt(0,C(0xffffff));Object.assign(this,{n,R:R0,ok,st:R0*2/Math.sqrt(n)*.86})}
- update(x,z){const s=this.st,ix=Math.round(x/s),iz=Math.round(z/s);if(ix===this.ix&&iz===this.iz)return;if(this.ix!==undefined&&Math.abs(ix-this.ix)+Math.abs(iz-this.iz)<3)return;this.ix=ix;this.iz=iz;const O=new T.Object3D(),q=Math.ceil(this.R/s),col=C(0);let k=0;
-  for(let i=-q;i<=q&&k<this.n;i++)for(let j=-q;j<=q&&k<this.n;j++){const a=ix+i,b=iz+j,h=Math.sin(a*127.1+b*311.7)*43758.5,f=h-Math.floor(h),h2=Math.sin(a*269.5+b*183.3)*43758.5,f2=h2-Math.floor(h2),X=(a+f-.5)*s,Z=(b+f2-.5)*s,d=Math.hypot(X-x,Z-z);if(d>this.R)continue;const g=this.ok(X,Z);if(!g)continue;const e=Math.min(1,(this.R-d)/8);O.position.set(X,0,Z);O.rotation.set(0,f*6.3,0);O.scale.set(1.1*g.s,g.s*(.6+f2*.8)*e,1.1*g.s);O.updateMatrix();this.m.setMatrixAt(k,O.matrix);this.m.setColorAt(k,col.set(g.c).multiplyScalar(.8+f*.4));k++}
-  this.m.count=k;this.m.instanceMatrix.needsUpdate=true;this.m.instanceColor.needsUpdate=true}}
+ // each tuft is worked out once and remembered; a new ring is filled in over several frames so that nothing stutters
+ tuft(a,b){let c=this.memo.get(a*65536+b);if(c!==undefined)return c;const s=this.st,h=Math.sin(a*127.1+b*311.7)*43758.5,f=h-Math.floor(h),h2=Math.sin(a*269.5+b*183.3)*43758.5,f2=h2-Math.floor(h2),X=(a+f-.5)*s,Z=(b+f2-.5)*s,g=this.ok(X,Z);if(g){KC.set(g.c).multiplyScalar(.8+f*.4);c=[X,Z,Math.cos(f*6.3),Math.sin(f*6.3),1.1*g.s,g.s*(.6+f2*.8),KC.r,KC.g,KC.b]}else c=null;this.memo.set(a*65536+b,c);return c}
+ update(x,z,now){this.memo??=new Map();const s=this.st,ix=Math.round(x/s),iz=Math.round(z/s),far=this.ix===undefined||Math.abs(ix-this.ix)+Math.abs(iz-this.iz)>12;
+  if(!this.job){if(ix===this.ix&&iz===this.iz)return;if(!far&&Math.abs(ix-this.ix)+Math.abs(iz-this.iz)<3)return;if(this.memo.size>60000)this.memo.clear();this.ix=ix;this.iz=iz;this.job={ix,iz,x,z,i:-Math.ceil(this.R/s),k:0,M:this.M2??=new Float32Array(this.n*16),C:this.C2??=new Float32Array(this.n*3)}}
+  const J=this.job,q=Math.ceil(this.R/s),t0=performance.now();
+  for(;J.i<=q&&J.k<this.n;J.i++){if(!far&&!now&&!window.FILMING&&performance.now()-t0>1.2)return;for(let j=-q;j<=q&&J.k<this.n;j++){const dx0=(J.ix+J.i)*s-J.x,dz0=(J.iz+j)*s-J.z;if(dx0*dx0+dz0*dz0>(this.R+s)*(this.R+s))continue;const c=this.tuft(J.ix+J.i,J.iz+j);if(!c)continue;const d=Math.hypot(c[0]-J.x,c[1]-J.z);if(d>this.R)continue;const e=Math.min(1,(this.R-d)/8),o=J.k*16,M=J.M;M[o]=c[2]*c[4];M[o+1]=0;M[o+2]=-c[3]*c[4];M[o+3]=0;M[o+4]=0;M[o+5]=c[5]*e;M[o+6]=0;M[o+7]=0;M[o+8]=c[3]*c[4];M[o+9]=0;M[o+10]=c[2]*c[4];M[o+11]=0;M[o+12]=c[0];M[o+13]=0;M[o+14]=c[1];M[o+15]=1;J.C.set([c[6],c[7],c[8]],J.k*3);J.k++}}
+  this.job=null;const m=this.m;m.instanceMatrix.array.set(J.M);m.instanceColor.array.set(J.C);m.count=J.k;for(const[a,z]of[[m.instanceMatrix,16],[m.instanceColor,3]]){a.clearUpdateRanges();a.addUpdateRange(0,J.k*z);a.needsUpdate=true}}}
