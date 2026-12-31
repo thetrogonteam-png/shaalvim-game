@@ -27,7 +27,10 @@ A 3D open-world story game set in Shaalvim and Nof Ayalon. The story and everyon
 - `dem.json`: terrain heights
 - `trees.json`: tree models
 - `tex/`: texture images
-- `title/`: the first picture of the title flight, for tall and wide screens (the flight itself runs live)
+- `title/`: the title film and its first picture, for tall and wide screens
+- `bake.js`: draws things that stand still in a few big pieces, and skips what is out of sight, to keep the game smooth
+- `models.js`, `models.json`: scanned chairs, tables and boulders
+- `cat.js`, `cat.json`: the cat by the dorm door
 
 ## Run it on a computer
 
@@ -39,7 +42,7 @@ Opening `index.html` by double-clicking will not work, because the game loads it
 - Terrain: traced from OpenTopoMap contours, CC-BY-SA 3.0; heights from SRTM and Sonny. https://opentopomap.org
 - Leaf, bark and soil textures and tree generator: EZ-Tree by Daniel Greenheck, MIT (see `LICENSE-ez-tree.txt`)
 - Figures, skin, hair and clothes: MakeHuman community assets, CC0. http://www.makehumancommunity.org
-- Photo textures for stone, plaster, concrete, grass, soil and asphalt: Poly Haven and ambientCG, CC0. https://polyhaven.com, https://ambientcg.com
+- Photo textures for stone, plaster, concrete, grass, soil, asphalt, roof tiles, floors, wood and palm bark, and the scanned furniture and boulders: Poly Haven and ambientCG, CC0. https://polyhaven.com, https://ambientcg.com
 - Cars and street bins: Gazebo model library by Nate Koenig, Ian Chen and Cole Biesemeyer (Open Robotics), CC BY 3.0, badges removed and sizes changed. https://github.com/osrf/gazebo_models
 - Brick, paver, hexagon, stone, step and turf textures on the campus: made from the owner’s own photos of Shaalvim
 - 3D engine: three.js, MIT, loaded from jsDelivr
