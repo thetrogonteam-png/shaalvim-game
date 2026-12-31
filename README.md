@@ -19,8 +19,9 @@ A 3D open-world story game set in Shaalvim and Nof Ayalon. The story and everyon
 - `day.js`: the yeshiva schedule and how people react to your stars
 - `story.js`: The Charter, a story with two invented board members
 - `war.js`: stars, fights, angry drivers, explosions, the rifle, stolen cars and soldiers
-- `look.js`: lighting effects for High graphics
-- `people.json`: sculpted figures
+- `gangs.js`: taking sides, ambushes, fights that go indoors, bystanders
+- `people.json`: figures and clothes
+- `cars.json`: cars and street bins
 - `gfx.js`: textures, trees, vehicles, people, terrain
 - `data.js`: streets, buildings and land cover
 - `dem.json`: terrain heights
@@ -37,4 +38,7 @@ Opening `index.html` by double-clicking will not work, because the game loads it
 - Streets and buildings: (c) OpenStreetMap contributors, ODbL. https://www.openstreetmap.org/copyright
 - Terrain: traced from OpenTopoMap contours, CC-BY-SA 3.0; heights from SRTM and Sonny. https://opentopomap.org
 - Leaf, bark and soil textures and tree generator: EZ-Tree by Daniel Greenheck, MIT (see `LICENSE-ez-tree.txt`)
+- Figures, skin, hair and clothes: MakeHuman community assets, CC0. http://www.makehumancommunity.org
+- Photo textures for stone, plaster, concrete, grass, soil and asphalt: Poly Haven and ambientCG, CC0. https://polyhaven.com, https://ambientcg.com
+- Cars and street bins: Gazebo model library by Nate Koenig, Ian Chen and Cole Biesemeyer (Open Robotics), CC BY 3.0, badges removed and sizes changed. https://github.com/osrf/gazebo_models
 - 3D engine: three.js, MIT, loaded from jsDelivr
