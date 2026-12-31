@@ -2,12 +2,14 @@
 import * as T from 'three';
 const TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+// files the page has already started fetching while the title plays
+export const PRE=u=>{const p=window.EARLY?.[u];if(p){delete window.EARLY[u];return p.catch(()=>fetch(u))}return fetch(u)};
 export const U={eye:{value:new T.Vector3()},nearR:{value:80},time:{value:0},hmap:{value:null},hbox:{value:new T.Vector4()},pmap:{value:null},pbox:{value:new T.Vector4()},hk:{value:1},clr:{value:0}};
 
 // ---------- terrain heights, digitised from 10 m contours ----------
 let D;const BASE=190;
 export async function loadTerrain(pads=[]){
- const j=await(await fetch('dem.json')).json(),b=atob(j.d),n=j.w*j.h,src=new Float32Array(n);for(let i=0;i<n;i++)src[i]=(b.charCodeAt(i*2)|b.charCodeAt(i*2+1)<<8)/50+100-BASE;
+ const j=await(await PRE('dem.json')).json(),b=atob(j.d),n=j.w*j.h,src=new Float32Array(n);for(let i=0;i<n;i++)src[i]=(b.charCodeAt(i*2)|b.charCodeAt(i*2+1)<<8)/50+100-BASE;
  // smooth cubic upsampling to 8 m so slopes have no creases
  const w=(j.w-1)*2+1,h=(j.h-1)*2+1,g=new Float32Array(w*h),at=(x,y)=>src[clamp(y,0,j.h-1)*j.w+clamp(x,0,j.w-1)],cu=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x>>1,Y=y>>1,tx=(x&1)/2,ty=(y&1)/2,r=[];for(let k=-1;k<3;k++)r.push(cu(at(X-1,Y+k),at(X,Y+k),at(X+1,Y+k),at(X+2,Y+k),tx));g[y*w+x]=cu(...r,ty)}
@@ -50,6 +52,28 @@ T.Material.prototype.onBeforeCompile=base;
 export const hook=(m,f,key)=>{m.onBeforeCompile=s=>{base(s);f(s)};m.customProgramCacheKey=()=>key;return m};
 export const noHill=m=>{m.defines={...m.defines,NOHILL:''};return m};
 
+// ---------- what a thing is made of ----------
+// 0 plain, 1 steel, 2 wood, 3 stone, 4 rubber or dark plastic, 5 gloss paint, 6 dirt or cloth. Guessed from the colour unless the maker says.
+const KC=new T.Color();
+export const kindOf=h=>{if(typeof h!='number')h=h?.isColor?h.getHex():0xffffff;const r=(h>>16&255)/255,g=(h>>8&255)/255,b=(h&255)/255,M=Math.max(r,g,b),m=Math.min(r,g,b),s=M-m,l=(M+m)/2;if(l<.17)return 4;if(s<.13&&b>=r-.004&&l>.26&&l<.86)return 1;if(r>g&&g>b&&s>.11&&l>.17&&l<.63){const H=60*(g-b)/s;if(H>14&&H<44&&s<.55)return 2}if(s<.17&&r>=b&&l>.46&&l<.87)return 3;return 0};
+export const kinds=(n,h)=>new Array(n).fill(kindOf(h));
+const NOISE=`float sn(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sn(i),sn(i+vec2(1,0)),f.x),mix(sn(i+vec2(0,1)),sn(i+1.),f.x),f.y);}`;
+// k fixes one kind for the whole material; without it each vertex carries its own in "mt"
+export const smart=(m,k)=>{m.envMapIntensity=1.1;return hook(m,s=>{
+ s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>\n${k==null?'attribute float mt;':''}flat varying float vM;varying vec3 vQ,vR;`).replace('#include <begin_vertex>',`#include <begin_vertex>\nvM=${k==null?'mt':k+'.'};vQ=position;vR=normal;`);
+ s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nflat varying float vM;varying vec3 vQ,vR;${NOISE}\nbool K(float a){return abs(vM-a)<.4;}`).replace('#include <color_fragment>',`#include <color_fragment>
+  vec3 an=abs(vR);bool top=an.y>.6;vec2 q=top?vQ.xz:an.x>an.z?vQ.zy:vQ.xy;float fw=fwidth(q.x)+fwidth(q.y),nr=1.-smoothstep(.004,.03,fw),md=1.-smoothstep(.02,.14,fw),gr=0.,st=0.;
+  if(K(2.)){vec2 w=top?q.yx*vec2(1.,1.):q;float b=vn(vec2(w.x*9.,w.y*.8));gr=vn(vec2(w.x*70.+b*7.,w.y*2.6));float ring=.5+.5*sin(w.x*46.+b*11.+w.y*1.3);diffuseColor.rgb*=mix(1.,.62+.5*gr+.2*ring,md*.8);}
+  else if(K(3.)){st=vn(q*34.)*.55+vn(q*95.)*.45;float big=vn(q*3.1);diffuseColor.rgb*=mix(1.,.72+.42*st+.18*big,md)*mix(vec3(1.),vec3(1.03,1.,.95),big);}
+  else if(K(1.)){gr=vn(vec2(q.x*4.,q.y*150.));float rs=smoothstep(.72,.92,vn(q*5.3+3.));diffuseColor.rgb=mix(min(diffuseColor.rgb*1.3+.05,vec3(.92)),vec3(.34,.2,.12),rs*.22*md);}
+  else if(K(4.))diffuseColor.rgb*=1.+(vn(q*120.)-.5)*.3*nr;
+  else if(K(6.))diffuseColor.rgb*=.8+.4*vn(q*60.)*nr+.1;
+  else diffuseColor.rgb*=1.+(vn(q*7.)-.5)*.07*md;`)
+ .replace('#include <roughnessmap_fragment>',`float roughnessFactor=K(1.)?.24+.2*gr*nr:K(2.)?.5+.22*gr:K(3.)?.97:K(4.)?.6:K(5.)?.2:K(6.)?1.:roughness;`)
+ .replace('#include <metalnessmap_fragment>',`float metalnessFactor=K(1.)?.92:K(5.)?.12:K(0.)?metalness:0.;`)
+ .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  if(K(3.)||K(2.)){float h=K(3.)?st*.9:gr*.35;vec2 g=vec2(dFdx(h),dFdy(h));vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),R1=cross(py,normal),R2=cross(normal,px);float dt=dot(px,R1);normal=normalize(abs(dt)*normal-sign(dt)*(g.x*R1+g.y*R2)*.012*md);}`)},'smart'+(k??''))};
+
 // branches between the camera and the person you're following dissolve
 const clearView=s=>{s.uniforms.clr=U.clr;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float clr;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
 #ifndef NOCLR
@@ -57,7 +81,7 @@ if(vViewPosition.z<clr*(.8+.2*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.99,78
 #endif`)};
 
 // ---------- textures ----------
-export const tex=async(u,srgb,rep=true)=>{const b=await(await fetch('tex/'+u)).blob(),i=new Image(),o=URL.createObjectURL(b);await new Promise((a,r)=>{i.onload=a;i.onerror=r;i.src=o});const t=new T.Texture(i);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t};
+export const tex=async(u,srgb,rep=true)=>{const b=await(await PRE('tex/'+u)).blob(),i=new Image(),o=URL.createObjectURL(b);await new Promise((a,r)=>{i.onload=a;i.onerror=r;i.src=o});const t=new T.Texture(i);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d',{willReadFrequently:true})]};
 const ct=(c,srgb)=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
 export function normalFrom(c,k){const w=c.width,h=c.height,s=c.getContext('2d').getImageData(0,0,w,h).data,[o,g]=canvas(w,h),d=g.createImageData(w,h),H=(x,y)=>s[(((y+h)%h)*w+(x+w)%w)*4]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(H(x-1,y)-H(x+1,y))*k,dy=(H(x,y+1)-H(x,y-1))*k,l=Math.hypot(dx,dy,1),i=(y*w+x)*4;d.data[i]=(dx/l*.5+.5)*255;d.data[i+1]=(dy/l*.5+.5)*255;d.data[i+2]=(1/l*.5+.5)*255;d.data[i+3]=255}g.putImageData(d,0,0);return ct(o)}
@@ -106,14 +130,14 @@ export function pavedMat(color,G,kind,o={}){const pv=kind=='pave',m=new T.MeshSt
   #endif
   w0=modelMatrix*w0;n0=normalize(mat3(modelMatrix)*n0);up=abs(n0.y);wp=up>.6?w0.xz:vec2(dot(w0.xz,vec2(n0.z,-n0.x)),w0.y);wd=-mvPosition.z;}`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D dT,nT,bT;varying vec2 wp;varying float wd,up;').replace('#include <map_fragment>',pv?`diffuseColor.rgb*=mix(vec3(.82),texture2D(dT,wp*.62).rgb,exp(-wd*.02))*(texture2D(bT,wp*.05).g*.7+.65);`:kind=='wall'?`diffuseColor.rgb*=mix(1.,texture2D(dT,wp*.35).g*2.,.13)*mix(1.,texture2D(bT,wp*.04).g*2.,.16);`:`float g1=texture2D(dT,wp*1.1).g*2.,g2=texture2D(bT,wp.yx*.045).g*2.,g3=texture2D(bT,wp*.009).g*2.;diffuseColor.rgb*=mix(1.,g1,.3*exp(-wd*.03))*mix(1.,g2,.16)*mix(1.,g3,.22);`)
-  .replace('#include <normal_fragment_maps>',`vec3 dn=texture2D(nT,wp*${pv?'.62':'1.3'}).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(dn.x,0.,-dn.y,0.)).xyz*${pv?'.6':kind=='wall'?'.1':'.22'}*exp(-wd*.03)*step(.6,up));`)},'paved-'+kind)}
+  .replace('#include <normal_fragment_maps>',`vec3 dn=texture2D(nT,wp*${pv?'.62':'1.3'}).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(dn.x,0.,-dn.y,0.)).xyz*${pv?'.6':kind=='wall'?'.3':'.45'}*exp(-wd*.03)*${kind=='wall'?'1.':'step(.6,up)'});`).replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness*${kind=='tar'?'(.72+.5*texture2D(dT,wp*1.1).g)':pv?'(.8+.3*texture2D(dT,wp*.62).g)':'1.'};`)},'paved-'+kind)}
 
 // ---------- trees ----------
 export class Forest{
  constructor(S,R,hi){Object.assign(this,{S,R,hi,sp:{},last:null})}
- async init(){const j=await(await fetch('trees.json')).json(),bark=await tex('bark.jpg',1),bn=await tex('bark_n.jpg');
+ async init(){const N5=['oak','lime','jac','olive','pine'],[j,bark,bn,...L5]=await Promise.all([PRE('trees.json').then(r=>r.json()),tex('bark.jpg',1),tex('bark_n.jpg'),...N5.map(n=>tex(n+'.webp',1,false))]);
   const g=(q,sc)=>{const o=new T.BufferGeometry(),f=(a,k)=>new Float32Array(a.map(v=>v*k));o.setAttribute('position',new T.BufferAttribute(f(q.p,.01),3));o.setAttribute('normal',new T.BufferAttribute(f(q.n,.01),3));o.setAttribute('uv',new T.BufferAttribute(f(q.u,.01),2));o.setIndex(q.i);return o};
-  const leaf={oak:'oak',lime:'lime',jac:'jac',olive:'olive',pine:'pine',bush:'oak'},T0={};for(const n of['oak','lime','jac','olive','pine'])T0[n]=await tex(n+'.webp',1,false);
+  const leaf={oak:'oak',lime:'lime',jac:'jac',olive:'olive',pine:'pine',bush:'oak'},T0={};N5.forEach((n,i)=>T0[n]=L5[i]);
   const barkC={oak:0xb9a68f,lime:0xb9a68f,jac:0xa89a8c,olive:0xb8ada0,pine:0xa87f62,bush:0x9a8a74};
   for(const[k,q]of Object.entries(j))this.add(k,g(q.b),g(q.l),T0[leaf[k]],q.h,q.w,bark,bn,barkC[k]);
   this.add('cyp',new T.CylinderGeometry(.09,.16,2,6).translate(0,1,0),this.cypress(),T0.pine,9,1.25,bark,bn,0x9a8570,0xb8c8a8);}
@@ -175,10 +199,10 @@ export function carGeometry(s,n0=64){let n=clamp(n0,40,84),P=[],TT=[],I=[[],[],[
  const N=g.attributes.normal;for(let i=0;i<=n;i++)for(const j of[0,m-1])for(const sd of[1,-1]){const q=at(sd,i,j),l=Math.hypot(N.getY(q),N.getZ(q))||1;N.setXYZ(q,0,N.getY(q)/l,N.getZ(q)/l)}
  for(const[q,s]of caps)N.setXYZ(q,0,.12,s*.99);
  let o=0;I.forEach((a,k)=>{g.addGroup(o,a.length,k);o+=a.length});return g}
-export function wheelGeometry(r){const a=[],add=(g,c)=>{const q=g.index?g.toNonIndexed():g,k=C(c),n=q.attributes.position.count,cc=new Float32Array(n*3);for(let i=0;i<n;i++)cc.set([k.r,k.g,k.b],i*3);a.push([q,cc])};
+export function wheelGeometry(r){const a=[],MT=[],add=(g,c)=>{const q=g.index?g.toNonIndexed():g,k=C(c),n=q.attributes.position.count,cc=new Float32Array(n*3);for(let i=0;i<n;i++){cc.set([k.r,k.g,k.b],i*3);MT.push(kindOf(c))}a.push([q,cc])};
  add(new T.TorusGeometry(r*.8,r*.24,8,22).scale(1,1,1.5).rotateY(Math.PI/2),0x141414);add(new T.CylinderGeometry(r*.68,r*.68,.17,20).rotateZ(Math.PI/2),0x35373a);for(let i=0;i<5;i++)for(const s of[-1,1])add(new T.BoxGeometry(.03,r*1.25,r*.17).rotateX(i*Math.PI/5).translate(s*.095,0,0),0xb4b8bc);add(new T.CylinderGeometry(r*.17,r*.17,.23,10).rotateZ(Math.PI/2),0xc9ccd0);
- const P=[],N=[],K=[];for(const[q,k]of a){P.push(...q.attributes.position.array);N.push(...q.attributes.normal.array);K.push(...k)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));return g}
-export const carMats=hi=>{const paint=hi?new T.MeshPhysicalMaterial({color:0xffffff,roughness:.42,metalness:.25,clearcoat:1,clearcoatRoughness:.06,side:T.DoubleSide}):new T.MeshStandardMaterial({color:0xffffff,roughness:.3,metalness:.2,side:T.DoubleSide});return[paint,new T.MeshStandardMaterial({color:0x76838f,roughness:.06,metalness:.95,side:T.DoubleSide}),new T.MeshStandardMaterial({color:0x1a1b1d,roughness:.8,side:T.DoubleSide})]};
+ const P=[],N=[],K=[];for(const[q,k]of a){P.push(...q.attributes.position.array);N.push(...q.attributes.normal.array);K.push(...k)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));g.setAttribute('mt',new T.Float32BufferAttribute(MT,1));return g}
+export const carMats=hi=>{const paint=hi?new T.MeshPhysicalMaterial({color:0xffffff,roughness:.36,metalness:.38,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:1.2,side:T.DoubleSide}):new T.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:.35,envMapIntensity:1.25,side:T.DoubleSide});return[paint,new T.MeshStandardMaterial({color:0x76838f,roughness:.06,metalness:.95,side:T.DoubleSide}),new T.MeshStandardMaterial({color:0x1a1b1d,roughness:.8,side:T.DoubleSide})]};
 export function carDetails(s){// lights, plates, mirrors, bumper lines, dark wheel wells
  const hz=s.L/2,w=s.W/2,k=curve(s.belt,.9),kb=curve(s.belt,-.95),B=(a,b,c,x,y,z,ry=0)=>new T.BoxGeometry(a,b,c).rotateY(ry).translate(x,y,z),o={head:[],tail:[],dark:[],plate:[]};
  for(const q of[-1,1]){o.head.push(B(.36,.13,.12,q*w*.66,k-.13,hz*.955,q*.35));o.tail.push(B(.2,s.L>5?.44:.17,.1,q*w*.74,kb-.12+(s.L>5?.1:0),-hz*.975,-q*.25));o.dark.push(B(.11,.13,.2,q*(w+.1),curve(s.belt,.36)+.08,hz*.36));for(const z of s.ax)o.dark.push(new T.CylinderGeometry(s.wr+.06,s.wr+.06,.24,20).rotateZ(Math.PI/2).translate(q*(w-.105),s.wr,z));for(const z of s.pil)o.dark.push(B(.03,.025,.13,q*w*1.0,k-.02,z*hz-.22))}

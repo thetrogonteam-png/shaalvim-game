@@ -1380,7 +1380,7 @@ export default {
    "icon": "🛺",
    "name": "Campus Golf Cart",
    "desc": "The official Shaalvim campus cart.",
-   "detail": "The Rosh Yeshiva uses one of these. A sign you have truly arrived. Beeps when reversing.",
+   "detail": "The maintenance crew uses one of these. A sign you have truly arrived. Beeps when reversing.",
    "price": 1800,
    "speed": 10.5,
    "energyDrainMult": 0.3,

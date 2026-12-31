@@ -1,23 +1,23 @@
 # Shaalvim: The Game
 
-A 3D open-world story game set in Shaalvim and Nof Ayalon. The story and everyone in it are invented. It is a plain static site: there is nothing to build or install.
+A 3D open-world story game set in Shaalvim and Nof Ayalon. The story and everyone in it are invented. Rav Yammer (Rosh Yeshiva) and Rav Leibowitz (Menahel) are named as themselves and have no part in the story. It is a plain static site: there is nothing to build or install.
 
 ## Files
 
 - `index.html`: the page, menus and controls
-- `game.js`: the main loop, title film, driving, buildings, roads
+- `game.js`: the main loop, driving, buildings, roads
 - `life.js`: walking, people, quests, jobs, the farm, the week and Shabbos
 - `rooms.js`: walk-in rooms, characters, animals and rides
 - `sessions.js`: Rabbi Yochai's learning sessions
 - `content.js`: sefarim, melachos, shops, jobs and deliveries
 - `minigames.js`: the 39 melachos games and workshop games
 - `town.js`: the raised courts, campus fence, playgrounds, footpaths, shrubs and building details
-- `cars.js`: town traffic, chases, crashes and damage
-- `campus.js`: the walk from the Beis Midrash to the dorms, rebuilt from photos
+- `cars.js`: town traffic, chases, crashes, fires and explosions
+- `campus.js`: the campus: the walk to the dorms, the dorm courtyard and the parking lot in front, rebuilt from photos
 - `props.js`: street objects you can knock over, and front yards
 - `day.js`: the yeshiva schedule and how people react to your stars
-- `story.js`: the Rosh Yeshiva and Menahel story
-- `war.js`: stars, fights, the rifle, stolen cars and soldiers
+- `story.js`: The Charter, a story with two invented board members
+- `war.js`: stars, fights, angry drivers, explosions, the rifle, stolen cars and soldiers
 - `look.js`: lighting effects for High graphics
 - `people.json`: sculpted figures
 - `gfx.js`: textures, trees, vehicles, people, terrain
@@ -25,6 +25,7 @@ A 3D open-world story game set in Shaalvim and Nof Ayalon. The story and everyon
 - `dem.json`: terrain heights
 - `trees.json`: tree models
 - `tex/`: texture images
+- `title/`: the title film of the yeshiva, for tall and wide screens
 
 ## Run it on a computer
 

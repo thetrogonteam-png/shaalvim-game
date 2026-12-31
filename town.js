@@ -1,6 +1,6 @@
 // The raised courts by the dorms, the campus fence, playgrounds, sports fields, footpaths and extra shrubs.
 import * as T from 'three';
-import{pavedMat}from './gfx.js';
+import{pavedMat,smart,kindOf}from './gfx.js';
 import{merge,labelT}from './rooms.js';
 const TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const PL=window.MAP.places,Q=PL.plaza3,ST={u:10,w:14,n:5,run:.92};
@@ -13,7 +13,7 @@ export const pathPoly=p=>p.slice(1).map((b,i)=>{const a=p[i],l=len(a,b)||1,x=(b[
 export const zonesOf=()=>[Q.p,[[-Q.L/2,18],[Q.L/2,18],[Q.L/2,25],[-Q.L/2,25]].map(p=>wor(...p)),...PL.fields.map(f=>f[1]),...PL.play,...PL.lots,...PL.paths.flatMap(pathPoly)];
 const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
 export function buildTown({S,TX,hi,wall,near,scatter,ribbon,flat,patch,hoops,F,rnd,free,inPoly,nearTree}){
- const C=h=>new T.Color(h),vc=new T.MeshStandardMaterial({vertexColors:true,roughness:.75}),std=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.85,...o}),box=(w,h,d,x=0,y=0,z=0)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
+ const C=h=>new T.Color(h),vc=smart(new T.MeshStandardMaterial({vertexColors:true,roughness:.75})),std=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.85,...o}),box=(w,h,d,x=0,y=0,z=0)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
  const add=(g,m=vc,x=0,z=0,r=0,cast=true)=>{const o=new T.Mesh(g,m);o.position.set(x,0,z);o.rotation.y=r;o.castShadow=cast;o.receiveShadow=true;S.add(o);return o},ang=Math.atan2(-Q.u[1],Q.u[0]);
  // ---- fences: welded green mesh, chain link, or low playground rails ----
  const meshT=(kind,col)=>{const t=cv(64,64,k=>{k.clearRect(0,0,64,64);k.strokeStyle=col;if(kind=='bars'){k.lineWidth=3.4;for(let x=4;x<64;x+=12){k.beginPath();k.moveTo(x,0);k.lineTo(x,64);k.stroke()}k.lineWidth=4.5;k.beginPath();k.moveTo(0,8);k.lineTo(64,8);k.stroke()}else{k.lineWidth=2.4;for(const s of[0,32,64]){k.beginPath();k.moveTo(s-32,0);k.lineTo(s+32,64);k.moveTo(s+32,0);k.lineTo(s-32,64);k.stroke()}}});t.wrapS=t.wrapT=T.RepeatWrapping;return t};
@@ -45,7 +45,7 @@ export function buildTown({S,TX,hi,wall,near,scatter,ribbon,flat,patch,hoops,F,r
   for(const[a,b]of[[-27,-16.6],[27,-16.6],[27,16.6],[-9,-16.6],[-14,16.6]]){const[x,z]=wor(a,b);A(merge([[new T.CylinderGeometry(.09,.13,9,10).translate(a,Q.h+4.5,b),0x8b9096],[box(1.5,.35,.2,a,Q.h+9,b-Math.sign(b)*.2),0x3a3d40]]),vc,true);wall([[x-.1,z],[x+.1,z]],9)}
   for(const a of[-8,-4,17])A(merge([[box(1.9,.07,.4,a,Q.h+.46,-16.8),0x9a6d42],[box(.08,.45,.35,a-.8,Q.h+.22,-16.8),0x55595c],[box(.08,.45,.35,a+.8,Q.h+.22,-16.8),0x55595c]]),vc,true)}
  // ---- the green fence round the yeshiva campus ----
- fence(PL.fence,2.1,{kind:'bars',col:'#24573f',gates:PL.gates,gw:3.1,post:.035,step:2.5});
+ fence(PL.fence,2.1,{kind:'bars',col:'#24573f',gates:[...PL.gates,...(PL.holes||[])],gw:3.1,post:.035,step:2.5});
  for(const g of PL.gates){let best;PL.fence.forEach((a,i)=>{const b=PL.fence[(i+1)%PL.fence.length],l=len(a,b),t=Math.max(0,Math.min(1,((g[0]-a[0])*(b[0]-a[0])+(g[1]-a[1])*(b[1]-a[1]))/l/l)),d=Math.hypot(a[0]+(b[0]-a[0])*t-g[0],a[1]+(b[1]-a[1])*t-g[1]);if(!best||d<best.d)best={d,r:Math.atan2(b[0]-a[0],b[1]-a[1])}});
   for(const s of[-1,1]){const x=g[0]+Math.sin(best.r)*s*3,z=g[1]+Math.cos(best.r)*s*3;add(merge([[box(.16,2.5,.16,0,1.25,0),0x1f4d38],...Array.from({length:14},(_,i)=>[box(.025,1.9,.025,.12+i*.17,1.1,0),0x24573f]),[box(2.45,.05,.05,1.25,.2,0),0x24573f],[box(2.45,.05,.05,1.25,2.02,0),0x24573f]]),vc,x,z,best.r+s*.35+(s>0?0:Math.PI)*0)}}
  // ---- sports fields ----

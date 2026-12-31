@@ -1,6 +1,6 @@
 // Street clutter you can knock over, and a front yard for every house that has room for one.
 import * as T from 'three';
-import{hill,pavedMat,groundMat}from './gfx.js';
+import{hill,pavedMat,groundMat,smart}from './gfx.js';
 import{merge,labelT}from './rooms.js';
 import{PL}from './town.js';
 import{avoid}from './campus.js';
@@ -8,7 +8,7 @@ const TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a
 const box=(w,h,d,x=0,y=0,z=0)=>new T.BoxGeometry(w,h,d).translate(x,y,z),cyl=(a,b,h,x=0,y=0,z=0,n=14)=>new T.CylinderGeometry(a,b,h,n).translate(x,y,z),sph=(r,x,y,z,a=1,b=1,c=1,n=10)=>new T.SphereGeometry(r,n,Math.max(5,n*.7|0)).scale(a,b,c).translate(x,y,z);
 const lump=(r,s)=>{const g=new T.IcosahedronGeometry(r,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.13*Math.sin(x*21+s)*Math.sin(z*17+s*2)+.1*Math.sin(y*26+x*9+s);p.setXYZ(i,x*k,Math.max(-r*.72,y*k*(y>r*.55?1.25:.9)),z*k)}g.computeVertexNormals();return g.translate(0,r*.72,0)};
 export function createProps({S,TX,hi,rnd,blds,bCells,key,inPoly,segD,near,M,SP,glowMat,wall,zones,F,C}){
- const vc=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.08}),K={},grid=new Map(),gk=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12),all=[],act=new Set();
+ const vc=smart(new T.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.05})),K={},grid=new Map(),gk=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12),all=[],act=new Set();
  // kinds: geometry, radius on the ground, height, mass (van = 1.5), how many are drawn at once, how far they show
  const kind=(n,g,r,h,m,cap,far,o={})=>{const parts=[[merge(g),vc],...(o.extra||[])].map(([a,b])=>{const q=new T.InstancedMesh(a,b,cap);q.count=0;q.frustumCulled=false;q.castShadow=b===vc&&!o.flat;q.receiveShadow=true;S.add(q);return q});K[n]={n,parts,r,h,m,cap,far:far*(hi?1.6:1),list:[],...o}};
  const steel=0x8b9096,green=0x2f6b45;
@@ -72,6 +72,7 @@ export function createProps({S,TX,hi,rnd,blds,bCells,key,inPoly,segD,near,M,SP,g
  const near1=(x,z,f)=>{const cx=Math.floor(x/12),cz=Math.floor(z/12);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const L=grid.get((cx+i)+','+(cz+j));if(L)for(let q=L.length-1;q>=0;q--)f(L[q])}};
  // a vehicle sweeps through: b is {x,z,h,l,r,m,v,vx,vz}; returns the hardest thing it met
  function sweep(b,hit){const e=[];near1(b.x,b.z,p=>{if(p.gone||act.has(p)&&p.t<.5)return;const dx=p.x-b.x,dz=p.z-b.z,s=Math.sin(b.h),c=Math.cos(b.h);let f=dx*s+dz*c,w=dx*c-dz*s;const pr=p.k.seg?.9:p.q&&p.k.pole?.3:p.k.r*p.s*.8;if(Math.abs(f)>b.l/2+pr||Math.abs(w)>b.w/2+pr)return;e.push(p)});for(const p of e){const F=Math.hypot(b.vx,b.vz);if(F<1.1&&p.k.m>.08){hit(p,0);continue}knock(p,b.vx*(1.05),b.vz*(1.05),Math.max(2,F));hit(p,F)}}
+ const blast=(x,z,r)=>near1(x,z,p=>{const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)||1;if(d<r)knock(p,dx/d*(r-d)*1.3,dz/d*(r-d)*1.3,5+(r-d)*1.2)}),nearest=(x,z,r)=>{let b=null;near1(x,z,p=>{const d=Math.hypot(p.x-x,p.z-z)-(p.k.seg?.8:p.k.r*p.s);if(d<r&&(!b||d<b.d))b={p,d}});return b?.p};
  // on foot you walk round the big things
  const block=(p,r)=>{near1(p.x,p.z,q=>{if(q.k.m<.03||q.k.seg||q.q)return;const R1=q.k.r*q.s*.85+r,dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);if(d<R1&&d>0){p.x+=dx/d*(R1-d);p.z+=dz/d*(R1-d)}})};
  function step(dt,x,z){show(x,z);if(!act.size)return;for(const p of act){p.t+=dt;p.vy-=9.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const w=Math.hypot(p.wx,p.wy,p.wz);if(w>.01){E.setFromAxisAngle(V.set(p.wx/w,p.wy/w,p.wz/w),w*dt);p.q.premultiply(E)}
@@ -81,4 +82,4 @@ export function createProps({S,TX,hi,rnd,blds,bCells,key,inPoly,segD,near,M,SP,g
    set(p);const still=Math.hypot(p.vx,p.vz)+Math.abs(p.vy)*.3+Math.hypot(p.wx,p.wz)*.4<.22&&p.y+low<.1;if(still&&p.t>.8||p.t>9){act.delete(p);const g=gk(p.x,p.z);if(g!==p.old){const L=grid.get(p.old),i=L?.indexOf(p);if(i>=0)L.splice(i,1);grid.has(g)||grid.set(g,[]);grid.get(g).push(p);p.old=g}}}
   for(const k of Object.values(K))for(const m of k.parts)m.instanceMatrix.needsUpdate=true}
  function reset(){for(const p of all)if(p.q&&!act.has(p)){/* cleared up overnight */const g=gk(p.x,p.z),L=grid.get(g),i=L?.indexOf(p);if(i>=0)L.splice(i,1);if(p.x0!=null){p.x=p.x0;p.z=p.z0}p.q=null;const n=gk(p.x,p.z);grid.has(n)||grid.set(n,[]);grid.get(n).push(p)}lx=1e9}for(const p of all){p.x0=p.x;p.z0=p.z}
- return{K,all,sweep,step,block,knock,inYard,reset,ny,counts:()=>Object.values(K).map(k=>k.n+':'+k.list.length).join(' ')}}
+ return{K,all,blast,nearest,sweep,step,block,knock,inYard,reset,ny,counts:()=>Object.values(K).map(k=>k.n+':'+k.list.length).join(' ')}}
