@@ -3,6 +3,7 @@ import * as T from 'three';
 import{hill,pavedMat,groundMat}from './gfx.js';
 import{merge,labelT}from './rooms.js';
 import{PL}from './town.js';
+import{avoid}from './campus.js';
 const TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),R=Math.random;
 const box=(w,h,d,x=0,y=0,z=0)=>new T.BoxGeometry(w,h,d).translate(x,y,z),cyl=(a,b,h,x=0,y=0,z=0,n=14)=>new T.CylinderGeometry(a,b,h,n).translate(x,y,z),sph=(r,x,y,z,a=1,b=1,c=1,n=10)=>new T.SphereGeometry(r,n,Math.max(5,n*.7|0)).scale(a,b,c).translate(x,y,z);
 const lump=(r,s)=>{const g=new T.IcosahedronGeometry(r,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.13*Math.sin(x*21+s)*Math.sin(z*17+s*2)+.1*Math.sin(y*26+x*9+s);p.setXYZ(i,x*k,Math.max(-r*.72,y*k*(y>r*.55?1.25:.9)),z*k)}g.computeVertexNormals();return g.translate(0,r*.72,0)};
@@ -32,7 +33,7 @@ export function createProps({S,TX,hi,rnd,blds,bCells,key,inPoly,segD,near,M,SP,g
  kind('crate',[[box(.55,.3,.4,0,.15,0),0x2f6fb0],[box(.5,.02,.35,0,.27,0),0x173a5c],[box(.55,.3,.4,.05,.46,.03),0xc4402a],[box(.5,.02,.35,.05,.58,.03),0x5c1a12]],.36,.62,.03,40,70);
  kind('laundry',[[cyl(.03,.03,1.8,-1.4,.9,0,8),0xd9dcde],[cyl(.03,.03,1.8,1.4,.9,0,8),0xd9dcde],[box(2.8,.012,.012,0,1.72,0),0xf0f0ee],...[[-1,0xf4f4f1],[-.45,0x9fb4cc],[.1,0xf4f4f1],[.62,0xc9584a],[1.05,0xf4f4f1]].map(([x,c])=>[box(.42,.62,.015,x,1.4,0),c])],1.4,1.8,.05,40,70,{seg:1});
  const N1=(x,z)=>bCells.get(key(x,z))||[],clear=(x,z,r)=>{const q=near(x,z);if(q&&q.e<.25)return false;return!N1(x,z).some(b=>inPoly(x,z,b.p)||b.p.some((a,i)=>segD(x,z,a,b.p[(i+1)%b.p.length]).d<r))};
- function add(n,x,z,r=0,o={}){const k=K[n];if(!o.force&&!clear(x,z,k.seg?.1:k.r*.9))return null;for(const p of grid.get(gk(x,z))||[])if(!k.seg&&Math.hypot(p.x-x,p.z-z)<p.k.r+k.r*.8)return null;const p={k,x,z,r,y:0,s:o.s||1};k.list.push(p);all.push(p);const g=gk(x,z);grid.has(g)||grid.set(g,[]);grid.get(g).push(p);return p}
+ function add(n,x,z,r=0,o={}){if(avoid(x,z))return;const k=K[n];if(!o.force&&!clear(x,z,k.seg?.1:k.r*.9))return null;for(const p of grid.get(gk(x,z))||[])if(!k.seg&&Math.hypot(p.x-x,p.z-z)<p.k.r+k.r*.8)return null;const p={k,x,z,r,y:0,s:o.s||1};k.list.push(p);all.push(p);const g=gk(x,z);grid.has(g)||grid.set(g,[]);grid.get(g).push(p);return p}
  // ---- along the streets ----
  const walk=(step,off,f,min=0,start=.5)=>{for(const r of M.roads){if(r.w<min||r.n=='Hasmonaim Blvd')continue;let acc=step*start;for(let i=1;i<r.p.length;i++){const[a,b]=[r.p[i-1],r.p[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),h=Math.atan2(b[0]-a[0],b[1]-a[1]);acc+=l;if(acc>=step){acc=rnd()*step*.25;const s=rnd()<.5?1:-1,d=r.w/2+off;f(b[0]+Math.cos(h)*s*d,b[1]-Math.sin(h)*s*d,h-s*Math.PI/2,r,s,h)}}}};
  walk(34,1.35,(x,z,h,r,s,h0)=>add('lamp',x,z,h0+(s>0?0:Math.PI)));

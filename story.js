@@ -26,7 +26,7 @@ export const ENDS={ry:['The Rosh Yeshiva reads the letter alone, folds it, and p
 export function createStory(X){
  const{S,st,life,war,cars,near,say,noise}=X,L={foes:[],busy:0};const G=()=>life.G,Z=()=>G().story,by=life.by;let act=null,spots=[],man=null,tl=0,look=0;
  const cen=p=>[0,1].map(k=>p.reduce((a,q)=>a+q[k],0)/p.length),q1=(x,z)=>{const q=near(x,z,true);return[q.px+(x-q.px)*.0+Math.cos(q.h)*(q.r.w/2+1.7),q.pz-Math.sin(q.h)*(q.r.w/2+1.7)]};
- const AT={arava:()=>[-347,83],betshul:()=>[62,372],zachor:()=>q1(697,-200),tower:()=>[-64,-24],tunnel:()=>cen(PL.tunnel),depot:()=>[by.workshop.x,by.workshop.z],entrance:()=>q1(470,32),junction:()=>q1(1165,-73),lookout:()=>[-296,516],lot:()=>[8,-52],play:()=>{const c=cen(PL.play[3]);return[c[0]-4,c[1]+15]},clothes2:()=>q1(560,-175)};
+ const AT={arava:()=>[-347,83],betshul:()=>[62,372],zachor:()=>q1(697,-200),tower:()=>[-1,-60.5],tunnel:()=>cen(PL.tunnel),depot:()=>[by.workshop.x,by.workshop.z],entrance:()=>q1(470,32),junction:()=>q1(1165,-73),lookout:()=>[-296,516],lot:()=>[8,-52],play:()=>{const c=cen(PL.play[3]);return[c[0]-4,c[1]+15]},clothes2:()=>q1(560,-175)};
  const pos=a=>{const p=AT[a]?AT[a]():by[a]?[by[a].x,by[a].z]:[0,0];return life.spot(...p)};L.pos=pos;
  const job=()=>{const z=Z();return!z.cur?null:z.cur=='final'?FINAL:JOBS[z.cur][z[z.cur]]},step=()=>job()?.s[z0()];const z0=()=>Z().step||0;
  const clear=()=>{if(man){S.remove(man);man=null}for(const f of L.foes)S.remove(f.g);L.foes=[];spots=[];act=null;L.busy=0};

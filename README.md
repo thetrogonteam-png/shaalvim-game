@@ -13,6 +13,7 @@ A 3D open-world story game set in Shaalvim and Nof Ayalon. The story and everyon
 - `minigames.js`: the 39 melachos games and workshop games
 - `town.js`: the raised courts, campus fence, playgrounds, footpaths, shrubs and building details
 - `cars.js`: town traffic, chases, crashes and damage
+- `campus.js`: the walk from the Beis Midrash to the dorms, rebuilt from photos
 - `props.js`: street objects you can knock over, and front yards
 - `day.js`: the yeshiva schedule and how people react to your stars
 - `story.js`: the Rosh Yeshiva and Menahel story

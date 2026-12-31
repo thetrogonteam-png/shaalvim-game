@@ -6,6 +6,7 @@ import{ROOMS,LOOK,RIDES,person,pose,cow,gait,merge,labelT}from './rooms.js';
 import{runMiniGame,workshopGame}from './minigames.js';
 import{hill,U}from './gfx.js';
 import{createDay}from './day.js';
+import{DOORS}from './campus.js';
 import{createWar,rifle,SOLDIER}from './war.js';
 import{createStory,RY,MEN}from './story.js';
 import{lift,court3,PL,Q as PZ,wor,ST as STEPS}from './town.js';
@@ -74,9 +75,9 @@ const FAM=[{id:'Stein',at:[53,446],host:'Rabbi Stein',second:'Rebbetzin Stein',w
 {id:'mizrachi_house',at:[630,-215],host:'Mrs. Mizrachi',second:'Mr. Mizrachi',wall:0xf4dcc0,cloth:0xa83a5a,couch:0xb06a2a,kid:0x6a4ac0,look:LOOK.woman(0x2a7a7a,0xd08a2a),look2:{top:0xe8e0d0,beard:0x1a1410},lines:['Her couscous takes four hours. Eating it takes four minutes.'],talk:'Ahlan! You came at the right time. The couscous is ready and there’s enough for an army.',xp:8,e:12}];
 const yv=M.places.yeshiva,yW=(e,n)=>[yv[0]+e*Math.cos(yv[2])+n*Math.sin(yv[2]),yv[1]-e*Math.sin(yv[2])+n*Math.cos(yv[2])];
 {const[x,z]=yW(25,4.4);tag('Beis Midrash',x,z,3.7,'#0b4ea2',3.6);add({id:'bm',name:'Beis Midrash',ic:'📚',x,z,nx:-Math.sin(yv[2]),nz:-Math.cos(yv[2]),r:5,label:'Go into the Beis Midrash',fn:()=>enter('bm'),door:1})}
-place('dorm','Dorms','🛏️',bAt(-59,-151),'Go into the dorm',()=>enter('dorm'),{bg:'#8a3a2a'});
-{const b=bAt(36,-83);place('menahel','Menahel’s office','🗄️',b,'Go into the Menahel’s office',()=>enter('menahel'),{bg:'#2a3038'})}
-place('ochel','Chadar Ochel','🍽️',bAt(-35,-94),'Go into the Chadar Ochel',()=>enter('ochel'),{bg:'#2f8f5b'});
+const at0=(id,name,ic,label,fn,bg,y=3.6)=>{const[x,z,nx,nz]=DOORS[id];tag(name,x,z,y,bg,3.6);add({id,name,ic,x,z,nx,nz,r:3.4,label,fn,door:1})};at0('dorm','Dorms','🛏️','Go into the dorm',()=>enter('dorm'),'#8a3a2a');
+at0('menahel','Menahel’s office','🗄️','Go into the Menahel’s office',()=>enter('menahel'),'#2a3038',3.9);
+at0('ochel','Chadar Ochel','🍽️','Go into the Chadar Ochel',()=>enter('ochel'),'#2f8f5b',3.9);
 place('makolet','Makolet','🛒',bAt(-270,-44),'Go into the Makolet',()=>shut('The Makolet')||enter('makolet'),{bg:'#2f8f5b'});
 place('sefer','Sefer Store','📖',bAt(99,396),'Go into the sefer store',()=>shut('The sefer store')||enter('sefer'),{bg:'#7a2030'});
 for(const f of FAM)place(f.id,f.host.split(' ').at(-1)+' family','🏡',bAt(...f.at),'Knock on the door',()=>enter('home',f),{bg:'#7a5230',door:pick([0x2a5a7a,0x7a2a2a,0x3a6a4a])});

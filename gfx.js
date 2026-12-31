@@ -2,7 +2,7 @@
 import * as T from 'three';
 const TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-export const U={eye:{value:new T.Vector3()},nearR:{value:80},time:{value:0},hmap:{value:null},hbox:{value:new T.Vector4()},hk:{value:1},clr:{value:0}};
+export const U={eye:{value:new T.Vector3()},nearR:{value:80},time:{value:0},hmap:{value:null},hbox:{value:new T.Vector4()},pmap:{value:null},pbox:{value:new T.Vector4()},hk:{value:1},clr:{value:0}};
 
 // ---------- terrain heights, digitised from 10 m contours ----------
 let D;const BASE=190;
@@ -16,13 +16,18 @@ export async function loadTerrain(pads=[]){
  const half=new Uint16Array(w*h);for(let i=0;i<g.length;i++){half[i]=T.DataUtils.toHalfFloat(g[i]);g[i]=T.DataUtils.fromHalfFloat(half[i])}
  const t=new T.DataTexture(half,w,h,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;
  D={g,w,h,x0:j.x0,z0:j.z0,st:j.st/2,x1:j.x0+(w-1)*j.st/2,z1:j.z0+(h-1)*j.st/2};U.hmap.value=t;U.hbox.value.set(D.x0,D.z0,1/(D.st*w),1/(D.st*h));return D}
-export const hill=(x,z)=>{const u=clamp((x-D.x0)/D.st,0,D.w-1.001),v=clamp((z-D.z0)/D.st,0,D.h-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*D.w+i,g=D.g;return(g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+D.w]*(1-a)+g[k+D.w+1]*a)*b};
+let P0=null;
+// a finer height map laid over one part of the terrain
+export function layPatch(p){P0=null;const n=p.w*p.h,q=new Uint16Array(n);for(let i=0;i<n;i++){q[i]=T.DataUtils.toHalfFloat(p.d[i]);p.d[i]=T.DataUtils.fromHalfFloat(q[i])}const t=new T.DataTexture(q,p.w,p.h,T.RedFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;U.pmap.value=t;U.pbox.value.set(p.x0,p.z0,1/(p.st*p.w),1/(p.st*p.h));P0=p}
+const fineH=(x,z)=>{const u=(x-P0.x0)/P0.st,v=(z-P0.z0)/P0.st;if(u<0||v<0||u>=P0.w-1||v>=P0.h-1)return 0;const i=u|0,j=v|0,a=u-i,b=v-j,k=j*P0.w+i,g=P0.d;return(g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+P0.w]*(1-a)+g[k+P0.w+1]*a)*b};
+export const hill=(x,z)=>(P0?fineH(x,z):0)+hill0(x,z);
+const hill0=(x,z)=>{const u=clamp((x-D.x0)/D.st,0,D.w-1.001),v=clamp((z-D.z0)/D.st,0,D.h-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*D.w+i,g=D.g;return(g[k]*(1-a)+g[k+1]*a)*(1-b)+(g[k+D.w]*(1-a)+g[k+D.w+1]*a)*b};
 // every material lifts its vertices onto the terrain
 T.ShaderChunk.common+=`
 #ifndef HILL_DEF
 #define HILL_DEF
-uniform sampler2D hmap;uniform vec4 hbox;uniform float hk;
-float hillH(vec2 p){return hk*texture2D(hmap,(p-hbox.xy)*hbox.zw*1.+.5*hbox.zw*8.).r;}
+uniform sampler2D hmap,pmap;uniform vec4 hbox,pbox;uniform float hk;
+float hillH(vec2 p){vec2 q=(p-pbox.xy)*pbox.zw+.25*pbox.zw;return hk*(texture2D(hmap,(p-hbox.xy)*hbox.zw*1.+.5*hbox.zw*8.).r+(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.?texture2D(pmap,q).r:0.));}
 #endif
 `;
 T.ShaderChunk.project_vertex=`
@@ -40,7 +45,7 @@ T.ShaderChunk.worldpos_vertex=T.ShaderChunk.worldpos_vertex.replace('worldPositi
 #ifndef NOHILL
 worldPosition.y+=hillH(worldPosition.xz);
 #endif`);
-const base=s=>{s.uniforms.hmap=U.hmap;s.uniforms.hbox=U.hbox;s.uniforms.hk=U.hk};
+const base=s=>{s.uniforms.hmap=U.hmap;s.uniforms.hbox=U.hbox;s.uniforms.pmap=U.pmap;s.uniforms.pbox=U.pbox;s.uniforms.hk=U.hk};
 T.Material.prototype.onBeforeCompile=base;
 export const hook=(m,f,key)=>{m.onBeforeCompile=s=>{base(s);f(s)};m.customProgramCacheKey=()=>key;return m};
 export const noHill=m=>{m.defines={...m.defines,NOHILL:''};return m};
@@ -55,7 +60,7 @@ if(vViewPosition.z<clr*(.8+.2*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.99,78
 export const tex=async(u,srgb,rep=true)=>{const b=await(await fetch('tex/'+u)).blob(),i=new Image(),o=URL.createObjectURL(b);await new Promise((a,r)=>{i.onload=a;i.onerror=r;i.src=o});const t=new T.Texture(i);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;return t};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d',{willReadFrequently:true})]};
 const ct=(c,srgb)=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
-function normalFrom(c,k){const w=c.width,h=c.height,s=c.getContext('2d').getImageData(0,0,w,h).data,[o,g]=canvas(w,h),d=g.createImageData(w,h),H=(x,y)=>s[(((y+h)%h)*w+(x+w)%w)*4]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(H(x-1,y)-H(x+1,y))*k,dy=(H(x,y+1)-H(x,y-1))*k,l=Math.hypot(dx,dy,1),i=(y*w+x)*4;d.data[i]=(dx/l*.5+.5)*255;d.data[i+1]=(dy/l*.5+.5)*255;d.data[i+2]=(1/l*.5+.5)*255;d.data[i+3]=255}g.putImageData(d,0,0);return ct(o)}
+export function normalFrom(c,k){const w=c.width,h=c.height,s=c.getContext('2d').getImageData(0,0,w,h).data,[o,g]=canvas(w,h),d=g.createImageData(w,h),H=(x,y)=>s[(((y+h)%h)*w+(x+w)%w)*4]/255;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(H(x-1,y)-H(x+1,y))*k,dy=(H(x,y+1)-H(x,y-1))*k,l=Math.hypot(dx,dy,1),i=(y*w+x)*4;d.data[i]=(dx/l*.5+.5)*255;d.data[i+1]=(dy/l*.5+.5)*255;d.data[i+2]=(1/l*.5+.5)*255;d.data[i+3]=255}g.putImageData(d,0,0);return ct(o)}
 const speck=(g,w,h,n,a,lo=0,hi=255)=>{for(let i=0;i<n;i++){const v=lerp(lo,hi,rnd())|0;g.fillStyle=`rgba(${v},${v},${v},${a})`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*2.5,1+rnd()*2.5)}};
 // facade: four bays by two storeys, with recessed windows, shutters, sills, stains
 export function facade(stone){
