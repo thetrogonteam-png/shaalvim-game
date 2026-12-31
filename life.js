@@ -109,7 +109,7 @@ const folk=[];
 const okAt=(x,z)=>{const e=near(x,z,true);return e.e>.9&&!nearB(x,z).some(b=>inPoly(x,z,b.p)||b.p.some((a,i)=>segD(x,z,a,b.p[(i+1)%b.p.length]).d<.8))&&!parked.some(p=>Math.hypot(p.x-x,p.z-z)<2.4)};
 const spot=(x,z)=>{for(let r=0;r<30;r+=1.1)for(let a=0;a<6.28;a+=.7){const X0=x+Math.cos(a)*r,Z0=z+Math.sin(a)*r;if(okAt(X0,Z0))return[X0,Z0]}return[x,z]};
 function npc(id,name,x,z,look,lines,o={}){if(!o.exact)[x,z]=spot(x,z);const g=person(look);g.traverse(q=>q.frustumCulled=false);g.position.set(x,.05+lift(x,z),z);g.rotation.y=o.r??Math.random()*6;S.add(g);const n={id,name,x,z,g,lines,look,r:2.6,label:'Talk to '+name,...o,path:o.to&&[[x,z],spot(...o.to)],leg:1};n.fn=()=>talk(n);n.mark=tag('!',x,z,2.7,'#e8590c',.5);folk.push(n);by[id]=n;return n}
-{const f=yW(20,-3),g=yW(30,-5),b=yW(13,-3);
+{const f=yW(22.4,2.2),g=yW(29,2.2),b=yW(24.8,-3.4);
 npc('madrich','the Madrich',...f,{top:0x2a6a4a,beard:0x2a1d14},['Need something to do? Open the menu and look at your quests.'],{special:madrich});
 npc('student1','Shmuel',...g,LOOK.boch({top:0xb8c8da}),['Shaalvim is amazing. Have you been up to the farm?','The chicken truck is hiring. So is the pizza truck.','Night seder, then basketball. That’s the plan.']);
 npc('moshe_student','Moshe',...b,LOOK.boch({top:0xf4f4f1}),['I’ve been learning since Shacharis and I’m exhausted.','Chazal say Torah tires a person out. I’m the proof.']);
