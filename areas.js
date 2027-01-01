@@ -1,6 +1,7 @@
 // The parts of the yishuv drawn from the owner's satellite pictures: the cow farm, the lawn and the shul, Shikma and its school,
 // the industrial yard by the courts, and the junction with Hashmonaim. Everything here is in real metres, x east and z south.
 import * as T from 'three';
+import{W as DW}from './warp.js';
 import{groundMat,pavedMat,hill,noHill}from './gfx.js';
 const M=window.MAP,PL=M.places,TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const cen=p=>[0,1].map(k=>p.reduce((a,q)=>a+q[k],0)/p.length);
@@ -36,7 +37,7 @@ M.buildings=M.buildings.filter(b=>{const c=cen(b.slice(4));if(c[0]<-96&&c[0]>-44
 for(const[x,z]of RED)M.buildings.push([1,1,0,'#c9775f',...rect(x,z,11.2,10,PA)]);
 for(const b of M.buildings)if(len(cen(b.slice(4)),[-297,-72])<12)b[3]='#8fa9dc';
 // the car park by the Beis, and the cars as they stand in the picture: a double row, then a single one under the trees
-PL.lot=[[12,-66],[21,-56.5],[27,-50],[35,-40.5],[38,-34],[31,-28],[27,-19.5],[20,-20],[10,-29.5],[0,-36.5],[-8,-39],[-21.2,-44.8],[-9.4,-58.4]];
+PL.lot=[[12,-66],[21,-56.5],[27,-50],[35,-40.5],[38,-34],[31,-28],[27,-19.5],[20,-20],[10,-29.5],[0,-36.5],[-8,-39],[-21.2,-44.8],DW(-14.6,-49.2),DW(-13.9,-51.6),DW(-5.2,-56.9),DW(-3.2,-58),DW(.9,-59.5),DW(5,-58.4)];
 export const LOTCARS=[[1.6,-47.4,12.4,-34.4,7],[7.8,-45.6,17.2,-35.8,5],[20,-31.2,25.6,-24.8,3],[22.4,-45.6,30.6,-33.4,6]].flatMap(([a,b,c,d,n])=>Array.from({length:n},(_,i)=>[lerp(a,c,i/(n-1)),lerp(b,d,i/(n-1)),Math.atan2(c-a,d-b)+Math.PI/2*(i%3?1:-1)]));
 // lanes of the farm, and the roads the map is missing
 const T1=[[-392,-283],[-404,-300],[-409,-312],[-399,-340],[-378,-352],[-371,-368],[-355,-367],[-340,-360],[-322,-352],[-300,-345],[-270,-344.5],[-245,-339],[-225,-334],[-212,-328],[-200,-323],[-180,-324],[-165,-329],[-130,-333],[-100,-333]],
@@ -126,7 +127,7 @@ export function build(X){
  {const g=new T.Group();g.position.set(-348,0,34);g.rotation.y=-.9;S.add(g);const w=0x8a5f3c,P=[];for(const x of[-4.6,0,4.6])for(const z of[-2.4,2.4])P.push([box(.2,2.9,.2,x,1.45,z),w]);for(const z of[-2.4,2.4])P.push([box(10,.24,.14,0,2.9,z),w]);for(let i=0;i<20;i++)P.push([box(.07,.16,5.8,-4.8+i*.505,3.08,0),0x9a6d46]);for(const x of[-2.3,2.3])P.push([box(1.8,.07,.7,x,.74,0),w],[box(1.8,.06,.3,x,.45,.75),w],[box(1.8,.06,.3,x,.45,-.75),w],[box(.1,.7,1.4,x-.7,.36,0),w],[box(.1,.7,1.4,x+.7,.36,0),w]);const o=new T.Mesh(merge(...P),vc);o.castShadow=o.receiveShadow=true;g.add(o)}
  // ---- rows of trees and thickets ----
  const tint=()=>{const v=.78+rnd()*.4;return new T.Color(v*(.94+rnd()*.16),v,v*(.9+rnd()*.12))},free=(x,z)=>{const q=near(x,z,false);return!(q&&q.e<2)&&!SHEDS.some(s=>inP(x,z,s.p))&&![YARD,YARD2,PADDOCK,YARD3,GAS].some(p=>inP(x,z,p))&&!blds.some(b=>Math.abs(b.c[0]-x)<30&&Math.abs(b.c[1]-z)<30&&inP(x,z,b.p))},row=(p,st,k,s=1)=>{const n=Math.floor(total(p)/st);for(let i=0;i<=n;i++){const[x,z]=along(p,i*st);if(free(x,z))F.plant(typeof k=='string'?k:k[rnd()*k.length|0],x+(rnd()-.5)*1.2,z+(rnd()-.5)*1.2,s*(.8+rnd()*.4),rnd()*6,tint())}},grove=(p,n,k,s=1)=>{const a=p.map(q=>q[0]),b=p.map(q=>q[1]);for(let i=0,c=0;i<n*6&&c<n;i++){const x=lerp(Math.min(...a),Math.max(...a),rnd()),z=lerp(Math.min(...b),Math.max(...b),rnd());if(!inP(x,z,p)||!free(x,z))continue;c++;F.plant(k[rnd()*k.length|0],x,z,s*(.75+rnd()*.5),rnd()*6,tint())}};
- row([[-283,63],[-300,73],[-330,87],[-337,91]],3,['oak','oak','bush','cyp'],.72);grove([[-311,-8],[-296,14],[-289,18],[-326,15],[-318,-2]],16,['oak','lime','oak'],.85);grove([[-297,-20],[-268,-22],[-262,-8],[-284,-4]],14,['oak','lime'],.9);grove([[-377,-2],[-350,-4],[-345,12],[-362,18]],16,['oak','oak','lime'],.95);
+ row([[-283,63],[-300,73],[-330,87],[-337,91]],3,['oak','oak','bush','cyp'],.72);grove([[-311,-8],[-296,14],[-289,18],[-326,15],[-318,-2]],16,['oak','lime','oak'],.85);grove([[-297,-20],[-268,-22],[-262,-8],[-284,-4]],11,['pine'],1.35);grove([[-377,-2],[-350,-4],[-345,12],[-362,18]],16,['oak','oak','lime'],.95);
  grove([[-186,-316],[-104,-318],[-104,-278],[-182,-272]],70,['pine','oak','oak','cyp'],1);grove([[-396,-345],[-384,-352],[-375,-332],[-390,-326]],6,['oak','lime'],1);grove([[-352,-279],[-312,-279],[-306,-262],[-338,-266]],12,['oak','bush','lime'],.8);grove([[-390,-290],[-364,-282],[-352,-270],[-372,-268]],12,['bush','oak'],.8);grove([[-262,-238],[-242,-238],[-246,-228],[-262,-228]],6,['oak'],.8);
  grove([[-355,-440],[-300,-505],[-286,-500],[-300,-432],[-330,-432]],70,['oak','bush','oak'],.8);grove([[-300,-505],[-262,-545],[-232,-560],[-225,-530],[-275,-490]],60,['oak','bush'],.8);grove([[-470,-650],[-325,-650],[-345,-585],[-372,-520],[-415,-484],[-470,-450]],hi?190:110,['bush','bush','oak'],.72);grove([[-250,-650],[-110,-650],[-110,-440],[-165,-432],[-200,-412],[-250,-425],[-290,-430],[-255,-500],[-225,-570]],hi?260:150,['bush','bush','oak'],.72);
  grove([[-330,-420],[-240,-418],[-190,-402],[-205,-392],[-300,-400]],40,['bush','oak','bush'],.8);grove([[-225,-376],[-165,-410],[-152,-392],[-166,-362],[-204,-362]],26,['bush','oak'],.9);
