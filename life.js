@@ -349,7 +349,7 @@ L.start=()=>{L.live=true;if(G.pos){[st.x,st.z,st.h]=G.pos;if(G.van)L.van={x:G.va
 L.stop=()=>{L.race=false;if(L.room)out();L.live=false;me.visible=false;$('meter').hidden=$('lr').hidden=true;for(const s of tags)s.visible=false};
 L.test={shift,pizza,chicken,court,farm,workshop,job,clothes,rides,poolMenu,guardGame,raceAsk,newDay,candles,lost,close,melachos,yochai,books,pool,hoopP,addXP,get ball(){return ball},get swim(){return swim},set yaw(v){yaw=v},set pitch(v){pitch=v},P0,out,callVan,mount,folk,P,Q,D};
 me.visible=false;
-Object.assign(L,{dress,folk,yaw:()=>yaw,speed:()=>moving,dow,save,panel,list,gain,guide,playing:()=>!!(ball||swim),spot,stopActs:()=>{if(ball){ball=null;ballM.visible=false;$('stick').hidden=false;$('meter').hidden=true}if(swim){swim=null;$('lr').hidden=true;$('stick').hidden=false}},quiet:()=>{L.run=null;stray.visible=false;G.guide=null},
+Object.assign(L,{dress,folk,yaw:()=>yaw,turn:(a,dt)=>{if(dragT<=0)yaw+=ang(a-yaw)*Math.min(1,3.2*dt)},speed:()=>moving,dow,save,panel,list,gain,guide,playing:()=>!!(ball||swim),spot,stopActs:()=>{if(ball){ball=null;ballM.visible=false;$('stick').hidden=false;$('meter').hidden=true}if(swim){swim=null;$('lr').hidden=true;$('stick').hidden=false}},quiet:()=>{L.run=null;stray.visible=false;G.guide=null},
  // the parts of the world that move when nobody is playing
  idle(dt){for(const c of cows){const d=Math.hypot(c.position.x-st.x,c.position.z-st.z);c.visible=d<300;if(c.visible&&c.free)gait(c,dt,0)}for(const n of folk){const d=Math.hypot(n.g.position.x-st.x,n.g.position.z-st.z);n.g.visible=d<120;if(d<120)pose(n.g,dt,0)}for(const s of tags)s.visible=false}});
 for(const n of folk){const u=n.look||{};n.soft=!!(u.woman||u.scale);n.child=!!u.scale;n.vip=!!u.jacket}

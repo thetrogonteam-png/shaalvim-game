@@ -146,7 +146,9 @@ export class Forest{
   const leaf={oak:'oak',lime:'lime',jac:'jac',olive:'olive',pine:'pine',bush:'oak'},T0={};N5.forEach((n,i)=>T0[n]=L5[i]);
   const barkC={oak:0xb9a68f,lime:0xb9a68f,jac:0xa89a8c,olive:0xb8ada0,pine:0xa87f62,bush:0x9a8a74};
   for(const[k,q]of Object.entries(j))this.add(k,g(q.b),g(q.l),T0[leaf[k]],q.h,q.w,bark,bn,barkC[k]);
-  this.add('cyp',new T.CylinderGeometry(.09,.16,2,6).translate(0,1,0),this.cypress(),T0.pine,9,1.25,bark,bn,0x9a8570,0xb8c8a8);}
+  this.add('cyp',new T.CylinderGeometry(.09,.16,2,6).translate(0,1,0),this.cypress(),T0.pine,9,1.25,bark,bn,0x9a8570,0xb8c8a8);this.add('cedar',new T.CylinderGeometry(.06,.19,7.6,7).translate(0,3.8,0),this.cedar(),T0.pine,9.4,1.9,bark,bn,0xa08a74,0xc6c9a2);}
+ cedar(){const P=[],N=[],V=[],I=[];for(let i=0;i<210;i++){const t=Math.pow(rnd(),1.15),y=.9+t*7.4,r=1.75*Math.pow(1-t*.96,.8)*(.35+rnd()*.72)*(.75+.35*Math.sin(y*3.1)),a=rnd()*TAU,s=(.75+rnd()*.5)*(1.15-t*.5),cx=Math.cos(a)*r*.72,cz=Math.sin(a)*r*.72,b=a+Math.PI/2+(rnd()-.5)*1.4,ux=Math.cos(b)*s*.62,uz=Math.sin(b)*s*.62,lx=Math.cos(a)*.42*s,lz=Math.sin(a)*.42*s,n=P.length/3;for(const[u,v]of[[-1,0],[1,0],[1,1],[-1,1]]){P.push(cx+ux*u+lx*v,y+v*s*.95,cz+uz*u+lz*v);const l=Math.hypot(Math.cos(a),.35,Math.sin(a));N.push(Math.cos(a)/l,.35/l,Math.sin(a)/l);V.push((u+1)/2,v)}I.push(n,n+1,n+2,n,n+2,n+3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setIndex(I);return g}
  cypress(){const P=[],N=[],V=[],I=[];for(let i=0;i<150;i++){const y=.35+Math.pow(rnd(),.9)*7.9,r=1.02*Math.pow(Math.sin(clamp((y+.5)/9.2,0,1)*Math.PI),.55)*(.55+rnd()*.4),a=rnd()*TAU,s=.85+rnd()*.5,cx=Math.cos(a)*r*.55,cz=Math.sin(a)*r*.55,b=a+Math.PI/2+(rnd()-.5),ux=Math.cos(b)*s*.6,uz=Math.sin(b)*s*.6,lx=Math.cos(a)*.28*s,lz=Math.sin(a)*.28*s,n=P.length/3;for(const[u,v]of[[-1,0],[1,0],[1,1],[-1,1]]){P.push(cx+ux*u+lx*v,y+v*s*1.35,cz+uz*u+lz*v);const l=Math.hypot(Math.cos(a),.35,Math.sin(a));N.push(Math.cos(a)/l,.35/l,Math.sin(a)/l);V.push(u*.5+.5,v)}I.push(n,n+1,n+2,n,n+2,n+3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setIndex(I);return g}
  add(k,bg,lg,map,h,w,bark,bn,bc,lt=0xffffff){
@@ -169,7 +171,7 @@ export class Forest{
   for(const s of Object.values(this.sp))s.n=0;for(const t of near){const s=t.sp;if(s.n>=s.cap)continue;O.position.set(t.x,-.05,t.z);O.rotation.set(0,t.r,0);O.scale.set(t.s,t.s*(t.sy||1),t.s);O.updateMatrix();s.bi.setMatrixAt(s.n,O.matrix);s.li.setMatrixAt(s.n,O.matrix);s.li.setColorAt(s.n,t.c);s.n++}
   for(const s of Object.values(this.sp)){s.bi.count=s.li.count=s.n;s.bi.instanceMatrix.needsUpdate=s.li.instanceMatrix.needsUpdate=true;s.li.instanceColor.needsUpdate=true}U.eye.value.set(x,0,z)}
 }
-const C=h=>new T.Color(h),AVG={oak:0x2c4218,lime:0x5e7a1c,jac:0x8f78b4,olive:0x5a6644,pine:0x2c3f1c,bush:0x2c4218,cyp:0x243a18,palm:0x55702c};
+const C=h=>new T.Color(h),AVG={oak:0x2c4218,lime:0x5e7a1c,jac:0x8f78b4,olive:0x5a6644,pine:0x2c3f1c,bush:0x2c4218,cyp:0x243a18,cedar:0x3c452a,palm:0x55702c};
 const leafV=(s,wind,imp)=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 eye;uniform float nearR,time;').replace('#include <begin_vertex>',imp?`#include <begin_vertex>
   #ifdef USE_INSTANCING
   if(distance(instanceMatrix[3].xz,eye.xz)<nearR-2.)transformed*=0.;
