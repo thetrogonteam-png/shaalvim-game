@@ -28,13 +28,13 @@ const cen=p=>[0,1].map(k=>p.reduce((a,q)=>a+q[k],0)/p.length);
  const st=M.roads.find(r=>Math.hypot(r.p[0][0]+251.6,r.p[0][1]+35.3)<.5);st.p=[[-247.3,-25.3],[-256,-23.2],[-268,-21.6],[-280,-20.8],[-290,-20.6],[-299,-20.8],[-308.1,-21],[-317.3,-19],[-324.6,-13.5]];
  M.roads.push({n:'',h:'',w:4.6,quiet:1,p:LN},{n:'',h:'',w:3.8,quiet:1,p:HV});
  const P=PL.paths,a=P.find(p=>Math.hypot(p.at(-1)[0]+229.4,p.at(-1)[1]+43.3)<1),b=P.find(p=>Math.hypot(p[0][0]+249.7,p[0][1]+37)<1);a.pop();b.splice(0,3,[-204.4,-58.5])}
-const RB=[[TR,1.05],[B1,.8],[B2,.8],[B3,.7],[B4,.9],[NS,1.1],[SS,1.1]],FL=[TURF,YARD,GAZ,APR,LOT,APRON,FORE,PLT,BAY,YLOT,CORN];
+const RB=[[TR,.88],[B1,.8],[B2,.8],[B3,.7],[B4,.9],[NS,1.1],[SS,1.1]],FL=[TURF,YARD,GAZ,APR,LOT,APRON,FORE,PLT,BAY,YLOT,CORN];
 const strip=(p,w)=>p.slice(1).map((b,i)=>{const a=p[i],q=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=(b[1]-a[1])/q,z=-(b[0]-a[0])/q,u=(b[0]-a[0])/q,v=(b[1]-a[1])/q;return[[a[0]+x*w-u,a[1]+z*w-v],[b[0]+x*w+u,b[1]+z*w+v],[b[0]-x*w+u,b[1]-z*w+v],[a[0]-x*w-u,a[1]-z*w-v]]});
 const zones=[...strip(TR,5.6),...strip(LN,6.4),...strip(B2,2.6),...strip(B4,2.2),...strip(B1,2),...strip(HV,3.4),HOUSE,...FL,LAWN,AGAV,MOUND,APRON,[[-136,-86],[-141.6,-96],[-150,-92],[-146,-84]]];
 const own=(x,z)=>x<-98&&x>-285&&z>-128&&z<-12&&zones.some(p=>inP(x,z,p));
 const paved=(x,z)=>FL.some(p=>inP(x,z,p))||RB.some(([p,w])=>p.some((a,i)=>i&&sD(x,z,p[i-1],a)<w+.12))||LN.some((a,i)=>i&&sD(x,z,LN[i-1],a)<2.7)||HV.some((a,i)=>i&&sD(x,z,HV[i-1],a)<2.2);
 // grass beside the path; undefined means "not ours"
-const grass=(x,z)=>{if(!own(x,z))return;if(paved(x,z)||inP(x,z,HOUSE))return null;return{s:inP(x,z,LAWN)?.34:.5,c:0x7f9650}};
+const grass=(x,z)=>{if(!own(x,z))return;if(paved(x,z)||inP(x,z,HOUSE))return null;const q=Math.sin(x*.62+z*.31)+Math.sin(z*.83-x*.27+2);if(q<-1.1)return null;return{s:(inP(x,z,LAWN)?.34:.5)*(q>.9?1.25:1),c:q>.5?0x82ad48:q>-.4?0x7f9650:0xa19a5c}};
 const cc=[0xf2f2f0,0xb9bec3,0x2458a8,0x8f2a34,0x33383e];
 const CARS=[[-107.2,-103.2,-.15,'suv',0xc4c8cc],[-109.7,-105.8,-.12,'suv',0x2458a8],[-122.4,-105.4,1.2,'sedan',0xb9bec3],[-121.2,-94.6,2.6,'sedan',0xf0eee6],[-186.6,-66.2,.5,'sedan',0x9aa0a6],[-191.6,-64,.5,'suv',0xf2f2f0],[-208.2,-58.6,1.15,'hatch',0x9a2632],[-209.8,-61.4+2.2-3.6+2,1.15,'sedan',0xf2f2f0],[-262.6,-16.9,.1,'suv',0xf2f2f0],[-265.7,-16.5,.1,'suv',0xf4f4f2],[-282,-17.2,1.57,'van',0xf2f2f0],[-288.8,-17.2,1.57,'sedan',0x9a2a26]].filter((c,i)=>i!=7).map(([x,z,r,k,c])=>({x,z,r,k,c}));
 // things you can knock over
@@ -46,13 +46,13 @@ export function build(K){
  const g0=(a=1)=>{const v=(.8+rnd()*.3)*a;return new T.Color(v*(.95+rnd()*.1),v,v*(.88+rnd()*.1))},pl=(k,p,s,a,sy)=>{F.plant(k,p[0],p[1],s,rnd()*6,g0(a));if(sy)F.sp[k].list.at(-1).sy=sy};
  const flat=(c,k='tar',o={})=>pavedMat(c,TX,k,{side:T.FrontSide,...o}),soil=c=>groundMat((()=>{const[c2,k]=cv(4,4);k.fillStyle=c;k.fillRect(0,0,4,4);return ctex(c2)})(),TX,{polygonOffset:true,polygonOffsetFactor:-.7,polygonOffsetUnits:-4});
  // ---- ground ----
- const terra=flat(0xa36850,'tar',{polygonOffsetFactor:-1.4,polygonOffsetUnits:-10}),faded=flat(0x957a71,'tar',{polygonOffsetFactor:-1.6,polygonOffsetUnits:-14}),tar=flat(0x706d6b,'tar',{polygonOffsetFactor:-1.7,polygonOffsetUnits:-15}),turf=soil('#4a7046'),lush=soil('#637944'),earth=soil('#6e5a44');
+ const terra=flat(0xa27060,'tar',{polygonOffsetFactor:-1.4,polygonOffsetUnits:-10}),faded=flat(0x957a71,'tar',{polygonOffsetFactor:-1.6,polygonOffsetUnits:-14}),tar=flat(0x706d6b,'tar',{polygonOffsetFactor:-1.7,polygonOffsetUnits:-15}),turf=soil('#4e7040'),lush=soil('#5d7540'),earth=soil('#6e5a44');
  ribbon(TR.slice(0,-1).concat([[-157.6,-58]]),4.4,lush,.085,1,1.2);for(const b of[B2,B4])ribbon(b,2.4,lush,.09,1,1.2);area(LAWN,lush,.1,same,same,1,1.2);area(MOUND,lush,.1,same,same,1,1);area(AGAV,earth,.1,same,same,1,1.2);
  for(const[a,b,o]of[[9,16,-1.9],[17.6,26,-1.7],[36,46,-2],[43,49,1.9],[52,58,1.8]])ribbon(Array.from({length:6},(_,i)=>t(lerp(a,b,i/5),o)),.95,earth,.1,1,.8);
- ribbon(TR,1.05,terra,.15,1,.6);ribbon(B1,.8,terra,.14,1,.6);ribbon(B2,.8,terra,.14,1,.6);ribbon(B3,.7,terra,.14,1,.6);ribbon(B4,.9,terra,.14,1,.6);ribbon(NS,1.1,faded,.19,1,.6);ribbon(SS,1.1,faded,.19,1,.6);
+ ribbon(TR,.86,terra,.15,1,.6);ribbon(B1,.8,terra,.14,1,.6);ribbon(B2,.8,terra,.14,1,.6);ribbon(B3,.7,terra,.14,1,.6);ribbon(B4,.9,terra,.14,1,.6);ribbon(NS,1.1,faded,.19,1,.6);ribbon(SS,1.1,faded,.19,1,.6);
  for(const p of[TURF,YARD,GAZ])area(p,turf,.13,same,same,1,1);area(APR,flat(0x8d877e),.14,same,same,1,1);area(LOT,tar,.185,same,same,1,1.1);area(FORE,tar,.19,same,same,1,1.4);area(BAY,tar,.17,same,same,1,1.2);area(YLOT,flat(0xb09c8a),.13,same,same,1,1.4);area(APRON,isl,.15,same,same,1.25,.9);for(const[a,b,o,w]of[[1,48,6.6,2.5],[1,50,-5.3,3],[57,78,6.2,3],[50,88,-7.2,2.8]])ribbon(Array.from({length:24},(_,i)=>l(lerp(a,b,i/23),o)),w,lush,.09,1,1.2);area(CORN,isl,.24,same,same,1.25,.9);area(PLT,earth,.24,same,same,1,1);
  // expansion joints and stains on the red concrete
- for(let s=1.6;s<t.L-1;s+=2.4){const[x,z]=t(s);P('plain',bx(2.06,.012,.022).rotateY(t.h(s)).translate(x,hill(x,z)+.158,z),0x7a4436,id,1)}
+ for(let s=1.6;s<t.L-1;s+=2.4){const[x,z]=t(s);P('plain',bx(1.68,.012,.012).rotateY(t.h(s)).translate(x,hill(x,z)+.158,z),0x80574a,id,1)}
  for(let s=2;s<44;s+=2.6){const[x,z]=l(s,3.35);P('plain',bx(2.1,.012,.022).rotateY(l.h(s)).translate(x,hill(x,z)+.2,z),0x6b5048,id,1)}
  // a low kerb between the lane and its red pavement
  for(const[p,o]of[[[1,44],2.28],[[51,88],-2.28]])for(let s=p[0];s<p[1];s+=1.2){const[x,z]=l(s+.6,o);const e=l(s,o),f=l(s+1.2,o);P('plain',bx(.12,.24,1.2).rotateX(Math.atan2(h(e)-h(f),1.2)).rotateY(l.h(s+.6)).translate(x,hill(x,z)+.12,z),C(0xa39c90).multiply(tint(.12)),id,1)}

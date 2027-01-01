@@ -124,7 +124,9 @@ export function groundMat(map,G,o={}){const m=new T.MeshStandardMaterial({map,ro
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D gT,dT,nT;varying vec2 wp;varying float wd;').replace('#include <map_fragment>',`#include <map_fragment>
   float gr=smoothstep(.98,1.2,diffuseColor.g/(diffuseColor.r+.004)),nr=exp(-wd*.012);
   vec3 d1=mix(texture2D(dT,wp*.31).rgb,texture2D(gT,wp*.36).rgb,gr)*2.,d2=mix(texture2D(dT,wp.yx*.043+.3).rgb,texture2D(gT,wp.yx*.031).rgb,gr)*2.;
-  diffuseColor.rgb*=mix(vec3(1.),d1,.4+.55*nr)*mix(vec3(1.),d2,.4);`).replace('#include <normal_fragment_maps>',`vec3 dn=texture2D(nT,wp*.31).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(dn.x,0.,-dn.y,0.)).xyz*.5*nr);`)},'ground')}
+  diffuseColor.rgb*=mix(vec3(1.),d1,.4+.55*nr)*mix(vec3(1.),d2,.4);
+  // nothing here is a lawn: weeds come and go, dry stalks, bare earth and last year's leaves between them
+  if(gr>.01){float a1=texture2D(dT,wp*.021+.13).g,a2=texture2D(gT,wp.yx*.083+.4).g,a3=texture2D(dT,wp*.17+.6).r,bare=smoothstep(.02,.2,a1*.55+a2*.25+a3*.3-.47)*gr;vec3 soil=vec3(.30,.225,.155)*texture2D(dT,wp*.31).rgb*2.2;float gy=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(gy)*vec3(1.04,1.08,.5),gr*(.1+.4*a2)),soil,bare*.6);}`).replace('#include <normal_fragment_maps>',`vec3 dn=texture2D(nT,wp*.31).xyz*2.-1.;normal=normalize(normal+(viewMatrix*vec4(dn.x,0.,-dn.y,0.)).xyz*.5*nr);`)},'ground')}
 // roads, paving, plaster and roofs take their pattern from world position; upright faces are mapped by height
 export function pavedMat(color,G,kind,o={}){const pv=kind=='pave',m=new T.MeshStandardMaterial({color,roughness:.9,side:T.DoubleSide,polygonOffset:true,envMapIntensity:pv?.7:.8,...o});return hook(m,s=>{Object.assign(s.uniforms,{dT:{value:pv?G.pave.map:kind=='tar'?G.tar:G.wall||G.dirt},nT:{value:pv?G.pave.normalMap:G.dirtN},bT:{value:G.dirt}});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 wp;varying float wd,up;').replace('#include <project_vertex>',`#include <project_vertex>
@@ -178,7 +180,7 @@ const leafV=(s,wind,imp)=>{s.vertexShader=s.vertexShader.replace('#include <comm
 export function leafMat(map,color,wind,imp){const m=new T.MeshStandardMaterial({map,color,alphaTest:imp?.32:.42,side:T.DoubleSide,roughness:.82,vertexColors:!imp,envMapIntensity:.7});return hook(m,s=>{clearView(s);Object.assign(s.uniforms,{eye:U.eye,nearR:U.nearR,time:U.time});
   leafV(s,wind,imp);
   // light leaves from both sides and let some sun shine through
-  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;{float gy=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(vec3(gy)*vec3(.96,1.06,.84),diffuseColor.rgb,.68)*1.3;}').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS>0
   reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*(.06+.3*pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),3.))*vec3(1.,1.05,.6)*.38;reflectedLight.directSpecular*=.06;
   #endif`)},'leaf'+(imp?'I':wind?'W':''))}

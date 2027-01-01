@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Shaalvim: The Game</title>
-<meta name="claude:search" content="Shaalvim: The Game. A 3D open-world story game set in Shaalvim and Nof Ayalon, Israel. Keep the yeshiva schedule, take jobs from two board members who are fighting over the yeshiva, drive, work, learn, and keep Shabbos. Works with a thumb stick on phones and a keyboard on computers.">
+<meta name="claude:search" content="Shaalvim: The Game. A 3D open-world story game set in Shaalvim and Nof Ayalon, Israel. Keep the yeshiva schedule, help out in the Beis, find out who is after the land, drive, work, learn, and keep Shabbos. Works with a thumb stick on phones and a keyboard on computers.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="modulepreload" href="game.js"><link rel="modulepreload" href="gfx.js"><link rel="modulepreload" href="rooms.js"><link rel="modulepreload" href="cars.js"><link rel="modulepreload" href="life.js"><link rel="modulepreload" href="props.js"><link rel="modulepreload" href="campus.js"><link rel="modulepreload" href="warp.js"><link rel="modulepreload" href="trail.js"><link rel="modulepreload" href="town.js"><link rel="modulepreload" href="war.js"><link rel="modulepreload" href="story.js"><link rel="modulepreload" href="day.js"><link rel="modulepreload" href="content.js"><link rel="modulepreload" href="minigames.js"><link rel="modulepreload" href="sessions.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
@@ -110,7 +110,7 @@ button:focus-visible{outline:3px solid var(--sun)}
  <div id="toast" role="status"></div>
 </div>
 <div id="panel" hidden></div>
-<video id="film" aria-hidden="true" muted playsinline preload="auto" tabindex="-1"></video>
+<video id="film" aria-hidden="true" loop muted playsinline preload="auto" tabindex="-1"></video>
 <script>{// the title plays at once; everything else loads behind it
 const v=document.getElementById('film'),k=innerWidth<innerHeight?'tall':'wide';v.poster='title/'+k+'.jpg';v.muted=true;v.src='title/'+k+'.mp4';if(!matchMedia('(prefers-reduced-motion:reduce)').matches)v.play?.().catch(()=>{})
 window.EARLY={};for(const u of['dem.json','people.json',...['herr','sq','hexa','rub','lime','slab','turf','palm','slabw'].map(n=>'tex/r_'+n+'.webp'),'cars.json','tex/cars.webp','tex/carm.webp','trees.json','tex/kinds.jpg','tex/tar.jpg',...['conc','lime','plas','grime'].map(n=>'tex/ph_'+n+'.jpg'),...[0,1,2,3,4,5,6,7,8,9].map(n=>'tex/p'+n+'.webp'),'tex/grass.jpg','tex/dirt.jpg','tex/dirt_n.jpg','tex/bark.jpg','tex/bark_n.jpg','tex/t_roof.webp','tex/w_stuc.webp','tex/w_stuc_n.webp','tex/t_roof_n.webp','tex/oak.webp','tex/lime.webp','tex/jac.webp','tex/olive.webp','tex/pine.webp'])(EARLY[u]=fetch(u)).catch(()=>{});
@@ -120,7 +120,7 @@ window.LOAD=p=>{const b=document.getElementById('bar');if(!b)return;b.firstEleme
  <div class="low">
   <div class="row" id="play"><button class="go" id="goL">Start</button><button id="bGfx">Graphics</button></div>
   <div id="bar"><i></i></div><p id="how">Loading the town…</p>
-  <details><summary>About and credits</summary><p>The story is invented, and so are the Chairman, the Treasurer and everyone else in it. They aren’t based on anyone at the real yeshiva. Rav Yammer and Rav Leibowitz are named as the Rosh Yeshiva and the Menahel, and they have no part in the story.</p><p>Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Terrain from <a href="https://opentopomap.org">OpenTopoMap</a> contours (CC-BY-SA; SRTM, Sonny). Leaves and bark from EZ-Tree (MIT). Cars and bins from the <a href="https://github.com/osrf/gazebo_models">Gazebo model library</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, changed). Figures from MakeHuman, photo textures from Poly Haven and ambientCG (CC0). Building outlines checked against Mapy.com maps and aerial photos. Building heights and windows are estimates. The learning is a taste, not a psak: ask your rebbe.</p></details>
+  <details><summary>About and credits</summary><p>The story is invented, and so is everyone in it who means harm. Rav Yammer, Rav Leibowitz and Rav Rosalimsky are named with respect. None of the events happened, and the words they say here are made up.</p><p>Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Terrain from <a href="https://opentopomap.org">OpenTopoMap</a> contours (CC-BY-SA; SRTM, Sonny). Leaves and bark from EZ-Tree (MIT). Cars and bins from the <a href="https://github.com/osrf/gazebo_models">Gazebo model library</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, changed). Figures from MakeHuman, photo textures from Poly Haven and ambientCG (CC0). Building outlines checked against Mapy.com maps and aerial photos. Building heights and windows are estimates. The learning is a taste, not a psak: ask your rebbe.</p></details>
  </div>
 </div>
 <div id="hurt"></div>
