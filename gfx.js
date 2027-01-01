@@ -180,7 +180,7 @@ export function leafMat(map,color,wind,imp){const m=new T.MeshStandardMaterial({
   // light leaves from both sides and let some sun shine through
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS>0
-  reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*(.06+.3*pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),3.))*vec3(1.,1.05,.6)*.38;
+  reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*(.06+.3*pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),3.))*vec3(1.,1.05,.6)*.38;reflectedLight.directSpecular*=.06;
   #endif`)},'leaf'+(imp?'I':wind?'W':''))}
 export const mergeG=gs=>{const P=[],N=[],V=[];for(const g0 of gs){const g=g0.index?g0.toNonIndexed():g0;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);V.push(...g.attributes.uv.array)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));return g};
 

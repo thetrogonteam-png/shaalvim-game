@@ -25,7 +25,8 @@ await Promise.all([loadTerrain(pads),loadPeople(!hi),loadPhotos(!hi),loadCars(!h
 let R;
 try{R=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'})}
 catch(e){$('how').textContent='This browser can’t show 3D graphics. Try a current Chrome or Safari.';throw e}
-const PR=Math.min(devicePixelRatio,hi?touch?2:1.5:1.3);let pr=PR,Q=1;R.setPixelRatio(pr);
+const PR=Math.min(devicePixelRatio,hi?touch?2:1.5:1.3);let pr=PR,Q=1,SH=hi?2:3;const LOW=Math.min(PR,hi?touch?1.35:1:.9);// never so few pixels that the picture turns to blocks: distance and shadows give way first
+R.setPixelRatio(pr);
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.autoUpdate=false;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.4,7000);S.fog=new T.FogExp2(0xbcd3e6,.00036);
 const sun=new T.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0003;sun.shadow.normalBias=hi?.05:.035;
@@ -517,8 +518,8 @@ function title(dt){if(!tF)setTime(.5,1);tT+=dt;const t=Math.min(tT,23),s=Math.si
 function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000;last=now;if(document.hidden)return;if(st.mode=='menu')return;// the title is a film of its own: nothing is drawn behind it
  // drop resolution if the phone can't keep up
  // hold a steady frame rate: trade resolution and drawing distance first, and give them back when there is room
- if(raw<.25&&++frames>40){slow=slow?slow*.95+raw*.05:raw;if(slow>.0225&&frames>45&&(pr>.75||Q>.6)){Q=Math.max(.6,Q*.88);const p=Math.max(.75,pr*clamp(Math.sqrt(.018/slow),.72,.9));if(p!=pr){pr=p;R.setPixelRatio(pr);size()}frames=0;slow=0;if(pr<PR*.7&&sun.shadow.mapSize.x>1024)sun.shadow.mapSize.set(1024,1024),sun.shadow.map?.dispose(),sun.shadow.map=null}else if(slow<.0185&&frames>420&&up<3&&pr<PR){up++;pr=Math.min(PR,pr*1.12);Q=Math.min(1,Q*1.1);R.setPixelRatio(pr);size();frames=0;slow=0}}
- if(++fN%(hi?2:3)==0||life?.room)R.shadowMap.needsUpdate=true;
+ if(raw<.25&&++frames>40){slow=slow?slow*.95+raw*.05:raw;if(slow>.0225&&frames>45&&(pr>LOW||Q>.5)){Q=Math.max(.5,Q*.84);const p=Math.max(LOW,pr*clamp(Math.sqrt(.018/slow),.72,.9));if(p!=pr){pr=p;R.setPixelRatio(pr);size()}frames=0;slow=0;if((pr<PR*.7||pr==LOW)&&sun.shadow.mapSize.x>1024)SH=4,sun.shadow.mapSize.set(1024,1024),sun.shadow.map?.dispose(),sun.shadow.map=null}else if(slow<.0185&&frames>420&&up<3&&pr<PR){up++;pr=Math.min(PR,pr*1.12);Q=Math.min(1,Q*1.1);R.setPixelRatio(pr);size();frames=0;slow=0}}
+ if(++fN%SH==0||life?.room)R.shadowMap.needsUpdate=true;
  let dt=Math.min(raw,.1);while(dt>0){const d=Math.min(dt,.034);step(d);dt-=d}const rs=life.room?life.room.S:S;solid.check();U.hk.value=life.room?0:1;if(!life.room)seen.hide(cam);R.render(rs,cam);seen.show()}
 await tick(.84);dress0();await tick(.87);
 cars=createCars({S,st,M,carKit,simpleWheel,vc,darkM,CM,hi,bCells,key,inPoly,segD,parked,folk,near,fine,circles,sound:thud,hit:(F,q,c)=>{knocked(F);life.war.crashed(F,c)},blast:(...a)=>life?.war.blast(...a),onfire:c=>life?.war.onfire(c),ran:(v,d)=>{WX.dir=d;life.war.runDown(v)},sweep:c=>clutter.sweep({x:c.x,z:c.z,h:c.h,l:c.L,w:c.W,vx:c.vx,vz:c.vz},(p,F)=>{const k=1-Math.min(.5,p.k.m/(p.k.m+1.1));c.vx*=k;c.vz*=k;if(F>4&&p.k.m>.1&&Math.hypot(c.x-st.x,c.z-st.z)<80)thud(F*.5)}),honk:c=>tone([[415,0],[523,0]],.3,'square',.04)});
