@@ -1,5 +1,5 @@
 // Street clutter you can knock over, and a front yard for every house that has room for one.
-import{zones as laneZ0}from'./lane.js';import{zones as makZ}from'./mak.js';const laneZ=[...laneZ0,...makZ];const inZ=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!=(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
+import{zones as laneZ0}from'./lane.js';import{zones as makZ}from'./mak.js';import{zones as westZ}from'./west.js';import{zones as nofZ}from'./nof.js';const laneZ=[...laneZ0,...makZ,...westZ,...nofZ];const inZ=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!=(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
 import * as T from 'three';
 import{hill,pavedMat,groundMat,smart,dumpGeo,wheelMat}from './gfx.js';
 import{merge,labelT}from './rooms.js';

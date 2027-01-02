@@ -6,7 +6,7 @@ import{realRub,kerbT}from'./campus.js';
 import{SHEDS}from'./areas.js';
 const M=window.MAP,PL=M.places,TAU=Math.PI*2,PI=Math.PI,lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const cen=p=>[0,1].map(k=>p.reduce((a,q)=>a+q[k],0)/p.length);
-const frame=p=>{const q=new T.CatmullRomCurve3(p.map(v=>new T.Vector3(v[0],0,v[1])),false,'centripetal').getPoints(p.length*8).map(v=>[v.x,v.z]),D=[0];for(let i=1;i<q.length;i++)D.push(D[i-1]+len(q[i],q[i-1]));
+export const frameOf=p=>frame(p);const frame=p=>{const q=new T.CatmullRomCurve3(p.map(v=>new T.Vector3(v[0],0,v[1])),false,'centripetal').getPoints(p.length*8).map(v=>[v.x,v.z]),D=[0];for(let i=1;i<q.length;i++)D.push(D[i-1]+len(q[i],q[i-1]));
  const at=s=>{let i=1;while(i<q.length-1&&D[i]<s)i++;const t=(s-D[i-1])/(D[i]-D[i-1]||1),a=q[Math.max(0,i-2)],b=q[Math.min(q.length-1,i+1)],l=len(a,b)||1,d=[(b[0]-a[0])/l,(b[1]-a[1])/l];return{x:lerp(q[i-1][0],q[i][0],t),z:lerp(q[i-1][1],q[i][1],t),d}};
  // o to the left of the way it runs
  const E=(s,o)=>{const a=at(s);return[a.x+a.d[1]*o,a.z-a.d[0]*o]},r=s=>{const d=at(s).d;return Math.atan2(-d[1],d[0])};return{E,r,L:D.at(-1),h:s=>{const d=at(s).d;return Math.atan2(d[0],d[1])}}};
@@ -190,9 +190,8 @@ export function build(X){
  {const tw=(x,z,r,a,b,h,head,c)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=r;S.add(g);const m=cv(512,1024,(k,w,hh)=>{k.fillStyle=c;k.fillRect(0,0,w,hh);photo(k,'plas',0,0,w,hh,.7,1.4);photo(k,'grime',0,0,w,hh,.9,1.2);for(let i=0;i<30;i++){const q=rnd()*w,l=100+rnd()*500,u=k.createLinearGradient(0,0,0,l);u.addColorStop(0,'rgba(60,54,46,.4)');u.addColorStop(1,'rgba(60,54,46,0)');k.fillStyle=u;k.fillRect(q,0,3+rnd()*12,l)}}),M1=new T.MeshStandardMaterial({map:m,roughness:.92}),A1=(q,mm=vc)=>{const o=new T.Mesh(q,mm);o.castShadow=o.receiveShadow=true;g.add(o)};A1(box(a,h-4,b,0,4+(h-4)/2,0),M1);const p=[];for(const u of[-1,1])for(const v of[-1,1])p.push([box(.7,6,.7,u*(a/2-.35),1.2,v*(b/2-.35)),0xa39a88]);p.push([box(a-.5,4.4,.3,0,1.9,-b/2+.3),0x8f8778]);
    if(head){A1(box(a*.52,3.2,b*.5,a*.1,h+1.6,0),M1);p.push([box(a*.56,.16,b*.54,a*.1,h+3.25,0),0xb9b1a1],[box(.9,1.1,.1,a*.1,h+1.6,b*.25),0x3b3d3e]);for(let i=0;i<9;i++)for(const v of[-1,1])p.push([cy(.02,.02,1,a*.1-a*.26+i*a*.065,h+3.8,v*b*.26,5),0x73797b]);for(const v of[-1,1])p.push([box(a*.54,.04,.04,a*.1,h+4.3,v*b*.26),0x73797b]);p.push([cy(.02,.02,2,a*.2,h+5,0,5),0x73797b])}else{for(let i=0;i<4;i++)p.push([cy(.22,.22,1.6+i%2*.5,-a*.3+i*a*.2,h+.8,0,10),0x6d7476]);p.push([new T.TorusGeometry(1,.09,8,16,PI).translate(-a/2-.2,h+.9,0),0x4b5052],[cy(.09,.09,h-1,-a/2-1.2,h/2+.5,0,8),0x4b5052]);for(let i=0;i<8;i++)p.push([cy(.02,.02,.9,-a/2+i*a/7,h+.45,b/2,5),0x73797b]);p.push([box(a,.04,.04,0,h+.9,b/2),0x73797b])}
    for(const u of[-.3,.3])p.push([box(.05,h-1,.05,u,h/2+1.2,b/2+.3),0x3f4446]);for(let y=2;y<h;y+=.4)p.push([box(.6,.035,.035,0,y,b/2+.3),0x3f4446]);p.push([box(a+.1,.18,b+.1,0,h+.05,0),0xc0b8a8],[cy(.16,.16,a*.9,0,0,0,10).rotateZ(PI/2).translate(.3,4.6,b/2+.5),0x4b5052]);A1(merge(...p));level(g);addB(4,[[x-a/2,z-b/2],[x+a/2,z-b/2],[x+a/2,z+b/2],[x-a/2,z+b/2]],{low:h}).h=h+3};
-  tw(-292,-208,-.1,6.4,7,13.5,1,'#c9bea6');tw(-292.5,-229,-.2,4.6,4.6,12.5,0,'#a9a79d');
   // blue and white doors on the store
-  for(const[x,w,c]of[[-276,3.4,0xdfe5ea],[-281,1.3,0x3f79bd]])P0(box(w,2.6,.1,0,1.2,0).rotateY(-.095).translate(x,0,-213.25+(x+276)*.095),c)}
+ }
  // ---- rocks along the far kerb ----
  for(const[s,o,a,b,c]of[[70,-6.2,1.3,.7,.9],[82,-6.4,1.5,1.1,1.1],[84.6,-6,1.2,.95,.9],[87,-6.6,1.1,.8,.9],[91,-6.1,1.7,1,1.2],[77,-6.3,1,.5,.7],[79,-6.7,.9,.5,.7],[136,-7.4,1.5,.9,1.1],[138.6,-8,1.3,.8,1],[140.5,-7,.9,.6,.8],[149,-8,1.2,.8,.9]]){const[x,z]=E(s,o);rock(x,z,a,b,c,rnd()*6,rC)}
  rock(...E(85.3,W2+.9),.55,.75,.5,1,rC);for(const[s,o]of[[90,9],[94,12],[99,8],[104,13],[133,9],[137,11],[139,7.5],[150,7],[153,7.2],[170,9],[175,10],[181,9]])rock(...E(s,o),.3+rnd()*.25,.25+rnd()*.15,.3+rnd()*.2,rnd()*6,rC);
@@ -222,7 +221,6 @@ export function build(X){
  for(const[s,o,c]of[[104,8.6,1.45],[101,15,1.3],[83.5,8.5,1.1]])pl('pine',A,s,o,c);for(const[s,o,c]of[[97,8.5,.95],[90,14,.9]])pl('olive',A,s,o,c,1.35,tint(1.1,.06));
  for(const[s,o,c]of[[112.5,7.8,1.6],[114.6,7.6,1.7],[117,7.9,1.6],[119,8.3,1.35],[122.2,8,1.5],[124.2,7.8,1.75],[126.4,8.1,1.7],[127.8,9.4,1.4],[110,9,1.3]])pl('bush',A,s,o,c,1.35,tint(.85));
  for(const[s,o,c]of[[136,19.5,1],[142,20,1],[148,19,.9],[154,18,1],[161,17.5,1.1],[168,18.5,1.1],[175,19,1.2],[182,17,1.2],[190,18,1.2],[130,19,.9]])pl('oak',A,s,o,c,0,tint(.95));for(const[s,o,c]of[[165,15.5,1.2],[171,16,1.3],[178,15.5,1.3],[185,13,1],[145,16.5,1]])pl('bush',A,s,o,c,1.2);
- for(const[x,z,c]of[[-268,-226,1.5],[-264,-223,1.4],[-271,-229,1.6],[-260,-227,1.2],[-276,-232,1.5],[-262,-232,1.3]])if(ok(x,z))F.plant('bush',x,z,c,rnd()*6,tint(.85));
  // round the roundabout and the kindergarten
  for(const[a,r,k,c,y]of[[2.55,18,'lime',.75,1.1],[2.75,19,'oak',.7],[2.95,18.5,'lime',.7],[3.15,20,'pine',1.15],[3.3,18.6,'lime',.65],[-2.5,21,'olive',.8],[-2.2,20,'bush',1],[-1.6,20,'bush',.8],[-1.35,21,'bush',.8],[-1.1,24,'oak',.95]]){const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(ok(x,z,2.6))F.plant(k,x,z,c,rnd()*6,k=='lime'?tint(1.1,.22):tint(.95))}
  for(const[s,o,c]of[[28,8,1.1],[34,9,1.15],[41,9.5,1.2],[48,9,1.1],[54,8,1.1]])pl('oak',H,s,o,c,0,tint(.7));for(let s=18;s<44;s+=1.8){pl('bush',H,s,-W2-1.6,.85,0,tint(.85));if(s<33)pl('bush',B,s,W2+1.6,.8,0,tint(.85))}
